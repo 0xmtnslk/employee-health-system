@@ -285,12 +285,15 @@ export default function Dashboard({ stats, onShowAllMedications }: DashboardProp
         <ChartCard title="Yaş Dağılımı" description="Çalışanların yaş gruplarına göre dağılımı" id="age-chart" fileName="yas_dagilimi">
           {ageData.some(d => d.value > 0) ? (
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={ageData}>
+              <BarChart data={ageData} margin={{ top: 18, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Kişi">
+                <Bar dataKey="value" radius={[4, 4, 0, 0]} name="Kişi">
+                  {ageData.map((_, index) => (
+                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                  ))}
                   <LabelList dataKey="value" position="top" style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }} />
                 </Bar>
               </BarChart>
@@ -301,12 +304,15 @@ export default function Dashboard({ stats, onShowAllMedications }: DashboardProp
         <ChartCard title="Kan Grubu Dağılımı" description="Çalışanların kan gruplarına göre dağılımı" id="blood-chart" fileName="kan_grubu_dagilimi">
           {bloodTypeData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={bloodTypeData}>
+              <BarChart data={bloodTypeData} margin={{ top: 18, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#EF4444" radius={[4, 4, 0, 0]} name="Kişi">
+                <Bar dataKey="value" radius={[4, 4, 0, 0]} name="Kişi">
+                  {bloodTypeData.map((_, index) => (
+                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                  ))}
                   <LabelList dataKey="value" position="top" style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }} />
                 </Bar>
               </BarChart>
@@ -323,14 +329,21 @@ export default function Dashboard({ stats, onShowAllMedications }: DashboardProp
         fileName="ilce_dagilimi"
       >
         {districtData.length > 0 ? (
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={districtData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" allowDecimals={false} />
-              <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 12 }} />
+          <ResponsiveContainer width="100%" height={Math.max(280, districtData.length * 42)}>
+            <BarChart data={districtData} layout="vertical" margin={{ top: 4, right: 48, left: 0, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+              <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 12 }} />
               <Tooltip />
-              <Bar dataKey="value" fill="#8B5CF6" radius={[0, 4, 4, 0]} name="Kişi">
-                <LabelList dataKey="value" position="right" style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }} />
+              <Bar dataKey="value" radius={[0, 4, 4, 0]} name="Kişi">
+                {districtData.map((_, index) => (
+                  <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                ))}
+                <LabelList
+                  dataKey="value"
+                  position="right"
+                  style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }}
+                />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

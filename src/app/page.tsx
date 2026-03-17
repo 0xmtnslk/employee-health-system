@@ -39,6 +39,9 @@ export default function Home() {
       const user = JSON.parse(savedUser)
       setCurrentUser(user)
       fetchUserEmployee(user.id)
+      if (user.role === "admin" || user.role === "yönetici") {
+        setActiveTab("dashboard")
+      }
     }
   }, [])
 
@@ -76,7 +79,8 @@ export default function Home() {
       if (response.ok) {
         setCurrentUser(data.user)
         localStorage.setItem("currentUser", JSON.stringify(data.user))
-        setActiveTab("form")
+        const isAdminRole = data.user.role === "admin" || data.user.role === "yönetici"
+        setActiveTab(isAdminRole ? "dashboard" : "form")
         fetchUserEmployee(data.user.id)
         if (data.mustChangePassword) {
           setMustChangePassword(true)
