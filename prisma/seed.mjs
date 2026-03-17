@@ -9,14 +9,17 @@ async function main() {
 
   const hashed = await bcrypt.hash(DEFAULT_PASSWORD, 10)
 
+  // Admin mevcut mu kontrol et
+  const existing = await prisma.user.findUnique({ where: { username: 'admin' } })
+
   const admin = await prisma.user.upsert({
     where: { username: 'admin' },
     update: {
       fullName: 'Admin',
       role: 'admin',
       isActive: true,
-      // Şifresi yoksa varsayılan şifreyi ata
-      ...(await prisma.user.findUnique({ where: { username: 'admin' } }).then(u => !u?.password ? { password: hashed, mustChangePassword: true } : {})),
+      // Şifresi yoksa varsayılanı ata; varsa dokunma
+      ...(existing?.password ? {} : { password: hashed, mustChangePassword: true }),
     },
     create: {
       username: 'admin',
