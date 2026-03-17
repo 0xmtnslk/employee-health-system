@@ -210,10 +210,19 @@ export default function Home() {
   const handleEmployeeUpdate = async (data: any) => {
     setLoading(true)
     try {
+      const payload = {
+        ...data,
+        // Admin/yönetici kaydettiğinde admin bölümünü tamamlanmış işaretle
+        // Normal kullanıcı kendi formunu güncellerken mevcut değeri koru
+        adminSectionComplete: canViewAdminSection
+          ? true
+          : (selectedEmployeeData?.adminSectionComplete ?? false),
+        employeeSectionComplete: selectedEmployeeData?.employeeSectionComplete ?? true,
+      }
       const response = await fetch(`/api/employees/${selectedEmployeeId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       })
       if (response.ok) {
         setFormSuccess("Çalışan bilgileri başarıyla güncellendi!")
