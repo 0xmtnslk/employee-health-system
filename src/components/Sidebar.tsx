@@ -2,18 +2,30 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { FileText, LayoutDashboard, Users, User as UserIcon, Settings, LogOut, Menu, X } from "lucide-react"
+import { FileText, LayoutDashboard, Users, UserCircle, Settings, LogOut, Menu, X, Upload, ChevronRight } from "lucide-react"
 import Image from "next/image"
 
-type ActiveTab = "form" | "dashboard" | "employees" | "users" | "csv"
+type ActiveTab = "form" | "dashboard" | "employees" | "users" | "csv" | "profile"
 
 interface SidebarProps {
   activeTab: ActiveTab
   onTabChange: (tab: ActiveTab) => void
-  currentUser: { fullName: string; role: string; email?: string; department?: string; title?: string } | null
+  currentUser: { fullName: string; role: string; username?: string; email?: string; department?: string; title?: string } | null
   onLogout: () => void
   canViewAdminSection: boolean
   canManageUsers: boolean
+}
+
+const roleLabel: Record<string, string> = {
+  admin: "Admin",
+  "yönetici": "Yönetici",
+  user: "Çalışan",
+}
+
+const roleColor: Record<string, string> = {
+  admin: "bg-red-100 text-red-700",
+  "yönetici": "bg-purple-100 text-purple-700",
+  user: "bg-green-100 text-green-700",
 }
 
 export default function Sidebar({
@@ -27,117 +39,119 @@ export default function Sidebar({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const navItems = [
-    { id: "form" as ActiveTab, label: "Form", icon: FileText },
-    ...(canViewAdminSection ? [{ id: "dashboard" as ActiveTab, label: "Dashboard", icon: LayoutDashboard }] : []),
-    ...(canViewAdminSection ? [{ id: "employees" as ActiveTab, label: "Çalışanlar", icon: Users }] : []),
-    ...(canManageUsers ? [{ id: "users" as ActiveTab, label: "Kullanıcılar", icon: UserIcon }] : []),
-    ...(canManageUsers ? [{ id: "csv" as ActiveTab, label: "CSV Yükle", icon: Settings }] : []),
+    { id: "form" as ActiveTab, label: "Form", icon: FileText, description: "Çalışan formu" },
+    ...(canViewAdminSection ? [{ id: "dashboard" as ActiveTab, label: "İstatistikler", icon: LayoutDashboard, description: "Analiz ve raporlar" }] : []),
+    ...(canViewAdminSection ? [{ id: "employees" as ActiveTab, label: "Çalışanlar", icon: Users, description: "Form yönetimi" }] : []),
+    ...(canManageUsers ? [{ id: "users" as ActiveTab, label: "Kullanıcılar", icon: UserCircle, description: "Kullanıcı yönetimi" }] : []),
+    ...(canManageUsers ? [{ id: "csv" as ActiveTab, label: "CSV Yükle", icon: Upload, description: "Toplu kullanıcı aktarımı" }] : []),
+    { id: "profile" as ActiveTab, label: "Profilim", icon: UserCircle, description: "Hesap bilgilerim" },
   ]
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      {/* Logo Header */}
+      <div className="px-6 py-5 border-b border-gray-100">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-md flex-shrink-0">
+            <Image
+              src="/assets/logo.png"
+              alt="Logo"
+              width={28}
+              height={28}
+              className="object-contain"
+            />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold text-gray-900 leading-tight truncate">Topkapı Liv Hospital</h1>
+            <p className="text-xs text-gray-500 truncate">Psikososyal Risk Analizi</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-3 mb-3">Menü</p>
+        {navItems.map((item) => {
+          const isActive = activeTab === item.id
+          return (
+            <button
+              key={item.id}
+              onClick={() => {
+                onTabChange(item.id)
+                setIsMobileMenuOpen(false)
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${
+                isActive
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              }`}
+            >
+              <item.icon className={`h-4.5 w-4.5 flex-shrink-0 ${isActive ? "text-white" : "text-gray-500 group-hover:text-gray-700"}`} style={{width: "18px", height: "18px"}} />
+              <div className="flex-1 text-left">
+                <div>{item.label}</div>
+              </div>
+              {isActive && <ChevronRight className="h-4 w-4 text-white/70 flex-shrink-0" />}
+            </button>
+          )
+        })}
+      </nav>
+
+      {/* User card at bottom */}
+      <div className="px-3 py-4 border-t border-gray-100">
+        <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-gray-50 mb-3">
+          <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
+            <span className="text-sm font-bold text-white">
+              {currentUser?.fullName?.charAt(0)?.toUpperCase() || "?"}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-gray-900 truncate">{currentUser?.fullName}</p>
+            <span className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium mt-0.5 ${roleColor[currentUser?.role || "user"]}`}>
+              {roleLabel[currentUser?.role || "user"]}
+            </span>
+          </div>
+        </div>
+        <button
+          onClick={onLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-600 transition-all duration-150 group"
+        >
+          <LogOut className="h-4 w-4 flex-shrink-0 group-hover:text-red-500" />
+          <span>Çıkış Yap</span>
+        </button>
+      </div>
+    </div>
+  )
 
   return (
     <>
       {/* Mobile menu button */}
       <div className="lg:hidden fixed top-4 left-4 z-50">
-        <Button
-          variant="outline"
-          size="icon"
+        <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="bg-white shadow-lg"
+          className="w-10 h-10 bg-white shadow-lg border border-gray-200 rounded-xl flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors"
         >
           {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
+        </button>
       </div>
 
-      {/* Sidebar */}
-      <aside
-        className={`
-          fixed left-0 top-0 h-full w-72 bg-white shadow-xl z-40
-          transform transition-transform duration-300 ease-in-out
-          ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
-          lg:translate-x-0
-        `}
-      >
-        <div className="flex flex-col h-full">
-          {/* Logo and Title */}
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-                <Image
-                  src="/assets/logo.png"
-                  alt="Logo"
-                  width={40}
-                  height={40}
-                  className="object-contain"
-                />
-              </div>
-            </div>
-            <h1 className="text-xl font-bold text-gray-900 leading-tight">
-              Topkapı Liv Hospital
-            </h1>
-            <h2 className="text-sm font-semibold text-gray-700 mt-1">
-              Hastane Afet ve Acil Durum Planı
-            </h2>
-            <h3 className="text-sm text-blue-600 font-medium mt-1">
-              Psikososyal Risk Analizi
-            </h3>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 p-4 overflow-y-auto">
-            <ul className="space-y-2">
-              {navItems.map((item) => (
-                <li key={item.id}>
-                  <Button
-                    variant={activeTab === item.id ? "default" : "ghost"}
-                    className={`w-full justify-start ${
-                      activeTab === item.id
-                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700"
-                        : "text-gray-700 hover:bg-gray-100"
-                    }`}
-                    onClick={() => {
-                      onTabChange(item.id)
-                      setIsMobileMenuOpen(false)
-                    }}
-                  >
-                    <item.icon className="h-5 w-5 mr-3" />
-                    {item.label}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {/* User Info and Logout */}
-          <div className="p-4 border-t border-gray-200 bg-gray-50">
-            <div className="mb-3">
-              <p className="text-sm font-medium text-gray-900">{currentUser?.fullName}</p>
-              <p className="text-xs text-gray-600 capitalize">{currentUser?.role}</p>
-              {currentUser?.email && (
-                <p className="text-xs text-gray-500 mt-1">{currentUser.email}</p>
-              )}
-              {currentUser?.department && (
-                <p className="text-xs text-gray-500">{currentUser.department}</p>
-              )}
-              {currentUser?.title && (
-                <p className="text-xs text-gray-500">{currentUser.title}</p>
-              )}
-            </div>
-            <Button
-              variant="outline"
-              className="w-full justify-start hover:bg-red-50 hover:text-red-600 hover:border-red-300"
-              onClick={onLogout}
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              Çıkış Yap
-            </Button>
-          </div>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-100 shadow-sm z-40 flex-col">
+        <SidebarContent />
       </aside>
 
-      {/* Overlay for mobile */}
+      {/* Mobile Sidebar */}
+      <aside
+        className={`lg:hidden fixed left-0 top-0 h-full w-72 bg-white shadow-2xl z-40 transform transition-transform duration-300 ease-in-out ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile overlay */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}

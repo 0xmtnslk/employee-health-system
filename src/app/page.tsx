@@ -8,10 +8,11 @@ import AdminDashboard from "@/components/AdminDashboard"
 import CSVUpload from "@/components/CSVUpload"
 import EmployeeList from "@/components/EmployeeList"
 import UserManagement from "@/components/UserManagement"
+import UserProfile from "@/components/UserProfile"
 import Sidebar from "@/components/Sidebar"
 import { DashboardStats, User } from "@/types"
 
-type ActiveTab = "form" | "dashboard" | "employees" | "users" | "csv"
+type ActiveTab = "form" | "dashboard" | "employees" | "users" | "csv" | "profile"
 
 export default function Home() {
   const [currentUser, setCurrentUser] = useState<User | null>(null)
@@ -25,7 +26,6 @@ export default function Home() {
   const [selectedEmployeeData, setSelectedEmployeeData] = useState<any>(null)
   const [startFromEmployeeSection, setStartFromEmployeeSection] = useState(false)
 
-  // Check for existing session on mount
   useEffect(() => {
     const savedUser = localStorage.getItem("currentUser")
     if (savedUser) {
@@ -39,21 +39,18 @@ export default function Home() {
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username }),
       })
-
       const data = await response.json()
-
       if (response.ok) {
         setCurrentUser(data.user)
         localStorage.setItem("currentUser", JSON.stringify(data.user))
+        setActiveTab("form")
       } else {
         setLoginError(data.error || "Giriş başarısız")
       }
-    } catch (error) {
+    } catch {
       setLoginError("Giriş sırasında bir hata oluştu")
     } finally {
       setLoading(false)
@@ -73,13 +70,13 @@ export default function Home() {
       const response = await fetch("/api/stats")
       const data = await response.json()
       setStats(data)
-    } catch (error) {
-      console.error("Error fetching stats:", error)
+    } catch {
+      console.error("Error fetching stats")
     }
   }
 
   useEffect(() => {
-    if (activeTab === "dashboard") {
+    if (activeTab === "dashboard" && canViewAdminSection) {
       fetchStats()
     }
   }, [activeTab])
@@ -89,14 +86,12 @@ export default function Home() {
     setFormError(null)
     setFormSuccess(null)
     try {
+      const payload = { ...data, userId: currentUser?.id }
       const response = await fetch("/api/employees", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       })
-
       if (response.ok) {
         setFormSuccess("Form başarıyla kaydedildi!")
         setTimeout(() => setFormSuccess(null), 3000)
@@ -105,8 +100,7 @@ export default function Home() {
         setFormError(errorData.error || "Form gönderilirken bir hata oluştu")
         setTimeout(() => setFormError(null), 5000)
       }
-    } catch (error) {
-      console.error("Error submitting form:", error)
+    } catch {
       setFormError("Form gönderilirken bir hata oluştu")
       setTimeout(() => setFormError(null), 5000)
     } finally {
@@ -119,21 +113,16 @@ export default function Home() {
     try {
       const response = await fetch("/api/users", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ users }),
       })
-
       const data = await response.json()
-
       if (response.ok) {
-        alert(`${data.message}`)
+        alert(data.message)
       } else {
         alert("Kullanıcılar yüklenirken bir hata oluştu")
       }
-    } catch (error) {
-      console.error("Error uploading users:", error)
+    } catch {
       alert("Kullanıcılar yüklenirken bir hata oluştu")
     } finally {
       setLoading(false)
@@ -153,8 +142,7 @@ export default function Home() {
       } else {
         alert("Çalışan bilgileri alınırken bir hata oluştu")
       }
-    } catch (error) {
-      console.error("Error fetching employee:", error)
+    } catch {
       alert("Çalışan bilgileri alınırken bir hata oluştu")
     } finally {
       setLoading(false)
@@ -166,22 +154,23 @@ export default function Home() {
     try {
       const response = await fetch(`/api/employees/${selectedEmployeeId}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       })
-
       if (response.ok) {
-        alert("Çalışan bilgileri başarıyla güncellendi!")
-        setSelectedEmployeeId(null)
-        setSelectedEmployeeData(null)
+        setFormSuccess("Çalışan bilgileri başarıyla güncellendi!")
+        setTimeout(() => {
+          setFormSuccess(null)
+          setSelectedEmployeeId(null)
+          setSelectedEmployeeData(null)
+        }, 2000)
       } else {
-        alert("Çalışan bilgileri güncellenirken bir hata oluştu")
+        setFormError("Çalışan bilgileri güncellenirken bir hata oluştu")
+        setTimeout(() => setFormError(null), 5000)
       }
-    } catch (error) {
-      console.error("Error updating employee:", error)
-      alert("Çalışan bilgileri güncellenirken bir hata oluştu")
+    } catch {
+      setFormError("Çalışan bilgileri güncellenirken bir hata oluştu")
+      setTimeout(() => setFormError(null), 5000)
     } finally {
       setLoading(false)
     }
@@ -191,16 +180,19 @@ export default function Home() {
   const canManageUsers = currentUser?.role === "admin"
   const isUser = currentUser?.role === "user"
 
-  // Show login form if no user is logged in
   if (!currentUser) {
     return <LoginForm onLogin={handleLogin} loading={loading} error={loginError} />
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-gray-50">
       <Sidebar
         activeTab={activeTab}
         onTabChange={(tab) => {
+          // Block regular users from accessing admin tabs
+          if (isUser && (tab === "dashboard" || tab === "employees" || tab === "users" || tab === "csv")) {
+            return
+          }
           setActiveTab(tab)
           setSelectedEmployeeId(null)
           setSelectedEmployeeData(null)
@@ -212,99 +204,110 @@ export default function Home() {
       />
 
       {/* Main Content */}
-      <main className="lg:ml-72 p-4 lg:p-8 pt-20 lg:pt-8">
+      <main className="lg:ml-64 p-4 lg:p-8 pt-20 lg:pt-8 min-h-screen">
         <div className="max-w-7xl mx-auto">
-          {/* Content */}
+
+          {/* Form Tab */}
           {activeTab === "form" && (
             <div>
               {formError && (
-                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+                <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
                   {formError}
                 </div>
               )}
-              
               {formSuccess && (
-                <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg text-sm">
+                <div className="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm">
                   {formSuccess}
                 </div>
               )}
-              
+
               {selectedEmployeeData ? (
                 <div>
-                  <div className="mb-4">
+                  <div className="mb-6">
                     <button
                       onClick={() => {
                         setSelectedEmployeeId(null)
                         setSelectedEmployeeData(null)
                       }}
-                      className="text-blue-600 hover:text-blue-800 font-medium"
+                      className="flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium text-sm"
                     >
                       ← Listeye Dön
                     </button>
                   </div>
+                  <EmployeeForm
+                    onSubmit={handleEmployeeUpdate}
+                    initialData={selectedEmployeeData}
+                    showAdminSection={canViewAdminSection}
+                    showEmployeeSection={!startFromEmployeeSection}
+                    isUser={isUser}
+                  />
+                </div>
+              ) : (
                 <EmployeeForm
-                  onSubmit={handleEmployeeUpdate}
-                  initialData={selectedEmployeeData}
+                  onSubmit={handleFormSubmit}
                   showAdminSection={canViewAdminSection}
-                  showEmployeeSection={!startFromEmployeeSection}
+                  showEmployeeSection={true}
                   isUser={isUser}
                 />
-              </div>
-            ) : (
-              <EmployeeForm
-                onSubmit={handleFormSubmit}
-                showAdminSection={canViewAdminSection}
-                showEmployeeSection={true}
-                isUser={isUser}
-              />
               )}
             </div>
           )}
 
-          {activeTab === "dashboard" && (
-            <>
-              {canViewAdminSection ? (
-                <AdminDashboard
-                  onSelectEmployee={handleSelectEmployee}
-                  loading={loading}
-                />
+          {/* Dashboard / Stats Tab - Admin & Yönetici only */}
+          {activeTab === "dashboard" && canViewAdminSection && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">İstatistikler</h2>
+                  <p className="text-gray-500 text-sm mt-1">Psikososyal risk analizi verileri</p>
+                </div>
+                <button
+                  onClick={fetchStats}
+                  className="px-4 py-2 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 shadow-sm"
+                >
+                  Yenile
+                </button>
+              </div>
+              {stats ? (
+                <Dashboard stats={stats} />
               ) : (
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <h2 className="text-2xl font-bold">İstatistikler</h2>
-                    <button
-                      onClick={fetchStats}
-                      className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                    >
-                      Yenile
-                    </button>
-                  </div>
-                  {stats ? (
-                    <Dashboard stats={stats} />
-                  ) : (
-                    <div className="text-center py-12 text-gray-500">
-                      İstatistikler yükleniyor...
-                    </div>
-                  )}
+                <div className="text-center py-16 text-gray-500">
+                  <div className="text-4xl mb-3">📊</div>
+                  İstatistikler yükleniyor...
                 </div>
               )}
-            </>
+            </div>
           )}
 
+          {/* Employees Tab - Admin & Yönetici only */}
           {activeTab === "employees" && canViewAdminSection && (
-            <EmployeeList
+            <AdminDashboard
               onSelectEmployee={handleSelectEmployee}
               loading={loading}
             />
           )}
 
+          {/* Users Tab - Admin only */}
           {activeTab === "users" && canManageUsers && (
             <UserManagement loading={loading} />
           )}
 
+          {/* CSV Upload Tab - Admin only */}
           {activeTab === "csv" && canManageUsers && (
             <CSVUpload onUpload={handleCSVUpload} loading={loading} />
           )}
+
+          {/* Profile Tab - All users */}
+          {activeTab === "profile" && (
+            <div>
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Profilim</h2>
+                <p className="text-gray-500 text-sm mt-1">Hesap ve profil bilgileriniz</p>
+              </div>
+              <UserProfile user={currentUser} />
+            </div>
+          )}
+
         </div>
       </main>
     </div>

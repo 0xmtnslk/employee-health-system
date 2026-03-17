@@ -1,0 +1,39 @@
+Öncelikle Docker ile bu sistemi çalıştırıyorum. Ama Sistemde yapısal problemler var. Sisteme girişte şifre istemiyorum. Komple şifreyi kaldıralım.
+admin ve diğer herkes kullanıcı adı ile giriş yapabilsin. admin herkese rolünü versin.
+
+Roller;
+admin
+yönetici 
+user
+
+admin ve yönetici tüm istatistik ve verilere ulaşabilmeli.
+admin ve yönetici 
+Yönetici ve Psikologun doldurması gereken kısımları doldurabilmeli.
+admin 
+Kullanıcı ekleyebilmeli.
+CSV ile tüm kullanıcıları ekleyebilmeli.
+
+CSV ile liste yüklemede olmayan kullanıcılar pasife çekilmeli ve istatistiklerden çıkartılmalı. Pasifte kalmalı.
+admin ve yöneticiler için Form kısmında yada başka bir bölüme 
+Çalışan Bilgileri' dolu olanlar bir sütuna gelmeli. Burad sadece Yönetici/Psikolog Bilgileri kısmını admin veya yönetici doldurabilmeli. Başla butonu ile Yönetici/Psikolog Bilgileri bilgileri doldurulmalı.
+
+İkinci sütunda ise hiçbir bilgisi dolu olmayan çalışanlar sıralanmalı. Onda da başla butonu ile ilk Çalışan Bilgileri gelmeli o kısım dolduktan sonra Yönetici/Psikolog Bilgileri doldurulmalı. 
+
+Yani formun ilk kısmı olan çalışan bilgileri ister çalışan kendi başına doldurmuş olmalı isterse admin ve yönetici tarafından doldurularak devam edilmeli.
+
+Onun altında bir bölüm daha olmalı. Burada tüm formun dolu olanları listelenmeli. İsterse orada düzenle butonu yada ikonu olmalı.
+
+Çalışan listelerine göre işten ayrılmış olan personellerin formları arşive atılmalı ve istatistiklerden çıkarılmalıdır.
+
+Dashboard içindeki istatisklerde
+Kullanılan ilaçların isimleri ve doz miktarı ile ilgili bir liste de olmalı ve istenirse bu liste anonim olarak yani kime ait olduğu belli olmadan excel olarak export edilebilmeli.
+
+Ayrıca tüm istatistikler PNG olarak indirebilir olmalı. 
+Çalışanın kendi panelinde istatiklere ulaşması engellenmeli.
+user olan kullanıcı sadece kendi formunu görmeli ve ihityaç var ise Çalışan Bilgilerini güncelleyebilmeli. Onun dışında bilgileri güncellemesine izin verilmemeli.
+
+Ayrıca tüm kullanıcıları kayıt ederken
+SamAccountName,"Name","DisplayName","Mail","Department","Title"
+bu şekilde kayıt edelim. Dashboard'da kendi profil sayfasına bastığında da bu bilgileri görsün. 
+
+bu düzeltmeleri yapar mısın?

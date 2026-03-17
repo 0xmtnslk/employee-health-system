@@ -48,7 +48,17 @@ To seed the database: `npm run seed`
 
 - Employee health record management
 - Role-based access control (admin, yönetici, user)
-- CSV import for bulk user creation
+- CSV import for bulk user creation — users absent from CSV are automatically deactivated
 - Psychological, chronic illness, and disability tracking
-- Medication tracking
-- Archiving system
+- Medication tracking with anonymous Excel export
+- Archiving system (archived employees excluded from stats)
+- Dashboard stats downloadable as PNG per chart
+- User profile page showing SamAccountName/Name/DisplayName/Mail/Department/Title
+- User role restriction: regular users can only see their own form
+- Admin can toggle user active/inactive status
+- Modern split-panel login design
+
+## Default Admin Account
+
+- Username: `admin`
+- No password required (passwordless login)

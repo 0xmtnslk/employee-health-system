@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RefreshCw, Plus, X } from "lucide-react"
+import { RefreshCw, Plus, X, UserCheck, UserX, Search } from "lucide-react"
 
 interface User {
   id: string
@@ -18,205 +18,180 @@ interface User {
   title?: string
   isActive: boolean
   createdAt: string
-  updatedAt: string
 }
 
 interface UserManagementProps {
   loading: boolean
 }
 
+const roleLabel: Record<string, string> = {
+  admin: "Admin",
+  "yönetici": "Yönetici",
+  user: "Çalışan",
+}
+
 export default function UserManagement({ loading }: UserManagementProps) {
   const [users, setUsers] = useState<User[]>([])
   const [fetchError, setFetchError] = useState<string | null>(null)
-  const [updateError, setUpdateError] = useState<string | null>(null)
-  const [updateSuccess, setUpdateSuccess] = useState<string | null>(null)
-  const [createError, setCreateError] = useState<string | null>(null)
-  const [createSuccess, setCreateSuccess] = useState<string | null>(null)
+  const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [showCreateForm, setShowCreateForm] = useState(false)
-  const [newUser, setNewUser] = useState({
-    username: "",
-    fullName: "",
-    role: "user" as "admin" | "yönetici" | "user"
-  })
+  const [search, setSearch] = useState("")
+  const [filterActive, setFilterActive] = useState<"all" | "active" | "inactive">("all")
+  const [newUser, setNewUser] = useState({ username: "", fullName: "", role: "user" as "admin" | "yönetici" | "user" })
 
   const fetchUsers = async () => {
     try {
       setFetchError(null)
       const response = await fetch("/api/users")
-      if (!response.ok) {
-        throw new Error("Kullanıcılar alınırken bir hata oluştu")
-      }
-      const data = await response.json()
-      setUsers(data)
+      if (!response.ok) throw new Error("Kullanıcılar alınırken bir hata oluştu")
+      setUsers(await response.json())
     } catch (error) {
       setFetchError(error instanceof Error ? error.message : "Bir hata oluştu")
     }
   }
 
+  const showMessage = (type: "success" | "error", text: string) => {
+    setActionMessage({ type, text })
+    setTimeout(() => setActionMessage(null), 3000)
+  }
+
   const handleRoleChange = async (userId: string, newRole: string) => {
     try {
-      setUpdateError(null)
-      setUpdateSuccess(null)
-      
       const response = await fetch("/api/users", {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId, role: newRole }),
       })
-
-      if (!response.ok) {
-        throw new Error("Rol güncellenirken bir hata oluştu")
-      }
-
-      setUpdateSuccess("Kullanıcı rolü başarıyla güncellendi")
+      if (!response.ok) throw new Error("Rol güncellenirken bir hata oluştu")
+      showMessage("success", "Kullanıcı rolü güncellendi")
       fetchUsers()
-      
-      setTimeout(() => setUpdateSuccess(null), 3000)
     } catch (error) {
-      setUpdateError(error instanceof Error ? error.message : "Bir hata oluştu")
+      showMessage("error", error instanceof Error ? error.message : "Bir hata oluştu")
+    }
+  }
+
+  const handleToggleActive = async (userId: string, currentActive: boolean) => {
+    try {
+      const response = await fetch("/api/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, isActive: !currentActive }),
+      })
+      if (!response.ok) throw new Error("Durum güncellenirken hata oluştu")
+      showMessage("success", currentActive ? "Kullanıcı pasife alındı" : "Kullanıcı aktifleştirildi")
+      fetchUsers()
+    } catch (error) {
+      showMessage("error", error instanceof Error ? error.message : "Bir hata oluştu")
     }
   }
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault()
-    
     if (!newUser.username || !newUser.fullName) {
-      setCreateError("Tüm alanlar doldurulmalıdır")
+      showMessage("error", "Tüm alanlar doldurulmalıdır")
       return
     }
-
     try {
-      setCreateError(null)
-      setCreateSuccess(null)
-      
       const response = await fetch("/api/users", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newUser),
       })
-
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Kullanıcı oluşturulurken bir hata oluştu")
+        const d = await response.json()
+        throw new Error(d.error || "Kullanıcı oluşturulurken bir hata oluştu")
       }
-
-      setCreateSuccess("Kullanıcı başarıyla oluşturuldu")
-      setNewUser({
-        username: "",
-        fullName: "",
-        role: "user"
-      })
+      showMessage("success", "Kullanıcı başarıyla oluşturuldu")
+      setNewUser({ username: "", fullName: "", role: "user" })
       setShowCreateForm(false)
       fetchUsers()
-      
-      setTimeout(() => setCreateSuccess(null), 3000)
     } catch (error) {
-      setCreateError(error instanceof Error ? error.message : "Bir hata oluştu")
+      showMessage("error", error instanceof Error ? error.message : "Bir hata oluştu")
     }
   }
 
-  useEffect(() => {
-    fetchUsers()
-  }, [])
+  useEffect(() => { fetchUsers() }, [])
 
-  const getRoleLabel = (role: string) => {
-    switch (role) {
-      case "admin":
-        return "Admin"
-      case "yönetici":
-        return "Yönetici"
-      case "user":
-        return "Çalışan"
-      default:
-        return role
-    }
-  }
+  const filteredUsers = users.filter(u => {
+    const matchSearch = u.fullName.toLowerCase().includes(search.toLowerCase()) ||
+      u.username.toLowerCase().includes(search.toLowerCase())
+    const matchActive =
+      filterActive === "all" ? true :
+      filterActive === "active" ? u.isActive :
+      !u.isActive
+    return matchSearch && matchActive
+  })
+
+  const activeCount = users.filter(u => u.isActive).length
+  const inactiveCount = users.filter(u => !u.isActive).length
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <CardTitle>Kullanıcı Yönetimi</CardTitle>
-            <CardDescription>
-              Kullanıcıların rollerini yönetebilirsiniz
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-            <Button
-              variant="outline"
-              onClick={() => setShowCreateForm(!showCreateForm)}
-              disabled={loading}
-              className="flex-1 sm:flex-none"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Yeni Kullanıcı
-            </Button>
-            <Button
-              variant="outline"
-              onClick={fetchUsers}
-              disabled={loading}
-              className="flex-1 sm:flex-none"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Yenile
-            </Button>
-          </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Kullanıcı Yönetimi</h2>
+          <p className="text-gray-500 text-sm mt-1">Sisteme kayıtlı kullanıcıları yönetin</p>
         </div>
-      </CardHeader>
-      <CardContent>
-        {fetchError && (
-          <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm mb-4">
-            {fetchError}
-          </div>
-        )}
-        
-        {updateError && (
-          <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm mb-4">
-            {updateError}
-          </div>
-        )}
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowCreateForm(!showCreateForm)} className="gap-2">
+            <Plus className="h-4 w-4" />
+            Yeni Kullanıcı
+          </Button>
+          <Button variant="outline" onClick={fetchUsers} disabled={loading} className="gap-2">
+            <RefreshCw className="h-4 w-4" />
+            Yenile
+          </Button>
+        </div>
+      </div>
 
-        {updateSuccess && (
-          <div className="p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg text-sm mb-4">
-            {updateSuccess}
-          </div>
-        )}
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+          <div className="text-2xl font-bold text-gray-900">{users.length}</div>
+          <div className="text-sm text-gray-500 mt-1">Toplam Kullanıcı</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+          <div className="text-2xl font-bold text-green-600">{activeCount}</div>
+          <div className="text-sm text-gray-500 mt-1">Aktif</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+          <div className="text-2xl font-bold text-red-500">{inactiveCount}</div>
+          <div className="text-sm text-gray-500 mt-1">Pasif</div>
+        </div>
+      </div>
 
-        {createError && (
-          <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm mb-4">
-            {createError}
-          </div>
-        )}
+      {/* Messages */}
+      {fetchError && (
+        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">{fetchError}</div>
+      )}
+      {actionMessage && (
+        <div className={`p-4 rounded-xl text-sm border ${
+          actionMessage.type === "success"
+            ? "bg-green-50 border-green-200 text-green-700"
+            : "bg-red-50 border-red-200 text-red-700"
+        }`}>
+          {actionMessage.text}
+        </div>
+      )}
 
-        {createSuccess && (
-          <div className="p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg text-sm mb-4">
-            {createSuccess}
-          </div>
-        )}
-
-        {showCreateForm && (
-          <div className="mb-6 p-4 border rounded-lg bg-gray-50">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Yeni Kullanıcı Oluştur</h3>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowCreateForm(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+      {/* Create User Form */}
+      {showCreateForm && (
+        <Card className="border-blue-200 bg-blue-50/30 shadow-md">
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <CardTitle className="text-lg">Yeni Kullanıcı Oluştur</CardTitle>
+              <button onClick={() => setShowCreateForm(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="h-5 w-5" />
+              </button>
             </div>
-            <form onSubmit={handleCreateUser} className="space-y-4">
-              <div className="space-y-2">
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateUser} className="grid sm:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
                 <Label htmlFor="fullName">Tam Ad *</Label>
                 <Input
                   id="fullName"
-                  type="text"
                   value={newUser.fullName}
                   onChange={(e) => setNewUser({ ...newUser, fullName: e.target.value })}
                   placeholder="Kullanıcının tam adı"
@@ -224,11 +199,10 @@ export default function UserManagement({ loading }: UserManagementProps) {
                   disabled={loading}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="username">Kullanıcı Adı *</Label>
                 <Input
                   id="username"
-                  type="text"
                   value={newUser.username}
                   onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
                   placeholder="Kullanıcı adı"
@@ -236,7 +210,7 @@ export default function UserManagement({ loading }: UserManagementProps) {
                   disabled={loading}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="role">Rol *</Label>
                 <Select
                   id="role"
@@ -250,48 +224,116 @@ export default function UserManagement({ loading }: UserManagementProps) {
                   <option value="admin">Admin</option>
                 </Select>
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Oluşturuluyor..." : "Kullanıcı Oluştur"}
-              </Button>
-            </form>
-          </div>
-        )}
-
-        {users.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            Henüz kullanıcı bulunmamaktadır
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {users.map((user) => (
-              <div
-                key={user.id}
-                className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3"
-              >
-                <div className="flex-1">
-                  <div className="font-semibold">{user.fullName}</div>
-                  <div className="text-sm text-gray-600">@{user.username}</div>
-                </div>
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
-                  <Select
-                    value={user.role}
-                    onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                    disabled={loading}
-                    className="w-full sm:w-32"
-                  >
-                    <option value="user">Çalışan</option>
-                    <option value="yönetici">Yönetici</option>
-                    <option value="admin">Admin</option>
-                  </Select>
-                  <span className="text-sm text-gray-600 w-full sm:w-24">
-                    {getRoleLabel(user.role)}
-                  </span>
-                </div>
+              <div className="sm:col-span-3">
+                <Button type="submit" disabled={loading} className="w-full sm:w-auto">
+                  {loading ? "Oluşturuluyor..." : "Kullanıcı Oluştur"}
+                </Button>
               </div>
-            ))}
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Filters */}
+      <Card className="border-0 shadow-sm">
+        <CardContent className="pt-4 pb-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Ad veya kullanıcı adı ile ara..."
+                className="pl-9"
+              />
+            </div>
+            <div className="flex gap-2">
+              {(["all", "active", "inactive"] as const).map(f => (
+                <button
+                  key={f}
+                  onClick={() => setFilterActive(f)}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    filterActive === f
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  }`}
+                >
+                  {f === "all" ? "Tümü" : f === "active" ? "Aktif" : "Pasif"}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      {/* Users List */}
+      <Card className="border-0 shadow-sm">
+        <CardContent className="pt-4">
+          {filteredUsers.length === 0 ? (
+            <div className="text-center py-12 text-gray-500">
+              <UserCheck className="h-10 w-10 mx-auto mb-3 text-gray-300" />
+              <p>Kullanıcı bulunamadı</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredUsers.map((user) => (
+                <div
+                  key={user.id}
+                  className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border gap-3 transition-colors ${
+                    user.isActive ? "bg-white border-gray-100 hover:border-gray-200" : "bg-gray-50 border-gray-100 opacity-70"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+                      user.isActive ? "bg-gradient-to-br from-blue-500 to-indigo-600" : "bg-gray-300"
+                    }`}>
+                      <span className="text-sm font-bold text-white">
+                        {user.fullName?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-gray-900 flex items-center gap-2">
+                        {user.fullName}
+                        {!user.isActive && (
+                          <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Pasif</span>
+                        )}
+                      </div>
+                      <div className="text-sm text-gray-500">@{user.username}</div>
+                      {user.department && (
+                        <div className="text-xs text-gray-400">{user.department}{user.title ? ` · ${user.title}` : ""}</div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 w-full sm:w-auto">
+                    <Select
+                      value={user.role}
+                      onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                      disabled={loading}
+                      className="w-full sm:w-36 text-sm"
+                    >
+                      <option value="user">Çalışan</option>
+                      <option value="yönetici">Yönetici</option>
+                      <option value="admin">Admin</option>
+                    </Select>
+                    <button
+                      onClick={() => handleToggleActive(user.id, user.isActive)}
+                      disabled={loading}
+                      title={user.isActive ? "Pasife al" : "Aktifleştir"}
+                      className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
+                        user.isActive
+                          ? "text-red-400 hover:bg-red-50 hover:text-red-600"
+                          : "text-green-400 hover:bg-green-50 hover:text-green-600"
+                      }`}
+                    >
+                      {user.isActive ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   )
 }

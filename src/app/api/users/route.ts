@@ -160,28 +160,40 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const { userId, role } = await request.json()
+    const body = await request.json()
+    const { userId } = body
 
-    if (!userId || !role) {
+    if (!userId) {
       return NextResponse.json(
-        { error: "Kullanıcı ID ve rol gerekli" },
+        { error: "Kullanıcı ID gerekli" },
+        { status: 400 }
+      )
+    }
+
+    const updateData: any = {}
+    if (body.role !== undefined) updateData.role = body.role
+    if (body.isActive !== undefined) updateData.isActive = body.isActive
+
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json(
+        { error: "Güncellenecek alan belirtilmedi" },
         { status: 400 }
       )
     }
 
     const user = await prisma.user.update({
       where: { id: userId },
-      data: { role }
+      data: updateData
     })
 
     return NextResponse.json({
-      message: "Kullanıcı rolü güncellendi",
+      message: "Kullanıcı güncellendi",
       user
     })
   } catch (error) {
-    console.error("Error updating user role:", error)
+    console.error("Error updating user:", error)
     return NextResponse.json(
-      { error: "Kullanıcı rolü güncellenirken bir hata oluştu" },
+      { error: "Kullanıcı güncellenirken bir hata oluştu" },
       { status: 500 }
     )
   }
