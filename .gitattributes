@@ -1,0 +1,16 @@
+# Shell scriptleri her zaman LF ile sakla (Windows CRLF sorununu önler)
+*.sh text eol=lf
+entrypoint.sh text eol=lf
+
+# Kod dosyaları
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.prisma text eol=lf
+Dockerfile text eol=lf
