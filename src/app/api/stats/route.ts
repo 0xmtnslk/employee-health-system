@@ -33,10 +33,48 @@ export async function GET() {
     const disabilityCount = employees.filter(e => e.disability !== 'none').length
     const householdDisabilityCount = employees.filter(e => e.householdDisability !== 'none').length
 
-    // All medications list
-    const medications = employees.flatMap(e =>
-      e.medications.map(m => ({ name: m.name, dailyDosage: m.dailyDosage }))
-    )
+    // Aggregate medications by name (case-insensitive), sum dosages
+    const medicationMap = new Map<string, { displayName: string; totalNumeric: number; unit: string; hasNumeric: boolean; userCount: number; rawDosages: string[] }>()
+    employees.forEach(e => {
+      e.medications.forEach(m => {
+        const key = m.name.toLowerCase().trim()
+        const numericMatch = m.dailyDosage.match(/^([\d.,]+)/)
+        const numericVal = numericMatch ? parseFloat(numericMatch[1].replace(',', '.')) : NaN
+        const unitPart = m.dailyDosage.replace(/^[\d.,]+\s*/, '').trim()
+        const existing = medicationMap.get(key)
+        if (existing) {
+          existing.userCount += 1
+          existing.rawDosages.push(m.dailyDosage)
+          if (!isNaN(numericVal)) {
+            existing.totalNumeric += numericVal
+            if (!existing.unit && unitPart) existing.unit = unitPart
+          } else {
+            existing.hasNumeric = false
+          }
+        } else {
+          medicationMap.set(key, {
+            displayName: m.name.trim(),
+            totalNumeric: isNaN(numericVal) ? 0 : numericVal,
+            unit: unitPart,
+            hasNumeric: !isNaN(numericVal),
+            userCount: 1,
+            rawDosages: [m.dailyDosage]
+          })
+        }
+      })
+    })
+
+    const medications = Array.from(medicationMap.values())
+      .sort((a, b) => b.userCount - a.userCount)
+      .map(m => {
+        let totalDosage: string
+        if (m.hasNumeric && m.totalNumeric > 0) {
+          totalDosage = m.unit ? `${m.totalNumeric} ${m.unit}` : String(m.totalNumeric)
+        } else {
+          totalDosage = m.rawDosages.join(' / ')
+        }
+        return { name: m.displayName, totalDosage, userCount: m.userCount }
+      })
 
     // Special need notes
     const specialNeedNotes = employees

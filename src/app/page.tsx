@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import LoginForm from "@/components/LoginForm"
 import EmployeeForm from "@/components/EmployeeForm"
 import Dashboard from "@/components/Dashboard"
+import MedicationsPage from "@/components/MedicationsPage"
 import AdminDashboard from "@/components/AdminDashboard"
 import CSVUpload from "@/components/CSVUpload"
 import EmployeeList from "@/components/EmployeeList"
@@ -18,6 +19,7 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [activeTab, setActiveTab] = useState<ActiveTab>("form")
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [showMedicationsPage, setShowMedicationsPage] = useState(false)
   const [loading, setLoading] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
@@ -237,6 +239,7 @@ export default function Home() {
             return
           }
           setActiveTab(tab)
+          setShowMedicationsPage(false)
           // When going to form tab, restore the user's own form if available
           if (tab === "form") {
             if (userOwnEmployeeId && userOwnEmployeeData) {
@@ -363,8 +366,16 @@ export default function Home() {
                   Yenile
                 </button>
               </div>
-              {stats ? (
-                <Dashboard stats={stats} />
+              {stats && showMedicationsPage ? (
+                <MedicationsPage
+                  medications={stats.medications || []}
+                  onBack={() => setShowMedicationsPage(false)}
+                />
+              ) : stats ? (
+                <Dashboard
+                  stats={stats}
+                  onShowAllMedications={() => setShowMedicationsPage(true)}
+                />
               ) : (
                 <div className="text-center py-16 text-gray-500">
                   <div className="text-4xl mb-3">📊</div>

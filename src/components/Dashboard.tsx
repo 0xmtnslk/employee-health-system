@@ -1,18 +1,76 @@
 "use client"
 
+import { useRef, useCallback } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { DashboardStats } from "@/types"
+import { AggregatedMedication, DashboardStats } from "@/types"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
 import { Button } from "@/components/ui/button"
-import { Download, FileSpreadsheet, Users, ClipboardCheck, Clock, AlertCircle, Droplets } from "lucide-react"
+import { Download, FileSpreadsheet, Users, ClipboardCheck, Clock, AlertCircle, ChevronRight, Image as ImageIcon } from "lucide-react"
 
 interface DashboardProps {
   stats: DashboardStats
+  onShowAllMedications: () => void
 }
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#F97316', '#84CC16']
 
-export default function Dashboard({ stats }: DashboardProps) {
+function downloadSvgAsPng(containerId: string, fileName: string) {
+  const container = document.getElementById(containerId)
+  if (!container) return
+  const svgEl = container.querySelector("svg")
+  if (!svgEl) { alert("Bu bölümde grafik bulunamadı."); return }
+
+  const bbox = svgEl.getBoundingClientRect()
+  const w = Math.round(bbox.width) || 600
+  const h = Math.round(bbox.height) || 400
+
+  const clone = svgEl.cloneNode(true) as SVGElement
+  clone.setAttribute("width", String(w))
+  clone.setAttribute("height", String(h))
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg")
+
+  const serialized = new XMLSerializer().serializeToString(clone)
+  const svgBlob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" })
+  const url = URL.createObjectURL(svgBlob)
+
+  const scale = 2
+  const canvas = document.createElement("canvas")
+  canvas.width = w * scale
+  canvas.height = h * scale
+  const ctx = canvas.getContext("2d")!
+  ctx.fillStyle = "#ffffff"
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.scale(scale, scale)
+
+  const img = new Image()
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, w, h)
+    URL.revokeObjectURL(url)
+    const pngUrl = canvas.toDataURL("image/png")
+    const a = document.createElement("a")
+    a.href = pngUrl
+    a.download = `${fileName}.png`
+    a.click()
+  }
+  img.onerror = () => { URL.revokeObjectURL(url); alert("PNG oluşturulurken hata oluştu.") }
+  img.src = url
+}
+
+function exportMedicationsToCSV(medications: AggregatedMedication[]) {
+  if (!medications || medications.length === 0) { alert("İlaç listesi boş"); return }
+  const bom = "\uFEFF"
+  const header = "İlaç Adı;Günlük Doz Toplamı;Kullanan Kişi Sayısı\n"
+  const rows = medications
+    .map(m => `"${m.name.replace(/"/g, '""')}";"${m.totalDosage.replace(/"/g, '""')}";${m.userCount}`)
+    .join("\n")
+  const blob = new Blob([bom + header + rows], { type: "text/csv;charset=utf-8;" })
+  const link = document.createElement("a")
+  link.href = URL.createObjectURL(blob)
+  link.download = "ilaclar_toplu.csv"
+  link.click()
+}
+
+export default function Dashboard({ stats, onShowAllMedications }: DashboardProps) {
   const base = stats.totalRegisteredUsers || 1
   const formBase = stats.totalEmployees || 1
 
@@ -36,28 +94,16 @@ export default function Dashboard({ stats }: DashboardProps) {
     .map(([name, value]) => ({ name, value }))
     .filter(d => d.value > 0)
 
-  const exportMedicationsToExcel = () => {
-    if (!stats.medications || stats.medications.length === 0) {
-      alert("İlaç listesi boş")
-      return
-    }
-    const headers = "İlaç Adı,Günlük Doz\n"
-    const rows = stats.medications.map(med => `"${med.name}","${med.dailyDosage}"`).join("\n")
-    const csvContent = "\uFEFF" + headers + rows
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
-    const link = document.createElement("a")
-    link.href = URL.createObjectURL(blob)
-    link.download = "ilaclar_anonim.csv"
-    link.click()
-  }
-
   const pct = (n: number, d: number) =>
     d === 0 ? "0.0" : ((n / d) * 100).toFixed(1)
+
+  const visibleMeds = (stats.medications || []).slice(0, 5)
+  const totalMedCount = (stats.medications || []).length
 
   return (
     <div className="space-y-6">
 
-      {/* Form Completion Status Cards */}
+      {/* Form Status Cards */}
       <div>
         <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Form Durumu</h3>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -115,34 +161,49 @@ export default function Dashboard({ stats }: DashboardProps) {
             <div className="flex justify-between items-center">
               <div>
                 <CardTitle className="text-base">Kullanılan İlaçlar</CardTitle>
-                <CardDescription>Çalışanların kullandığı ilaçların listesi (Anonim)</CardDescription>
+                <CardDescription>Aynı ilaçlar toplanarak gösterilir (Anonim)</CardDescription>
               </div>
-              <Button onClick={exportMedicationsToExcel} variant="outline" size="sm">
+              <Button
+                onClick={() => exportMedicationsToCSV(stats.medications || [])}
+                variant="outline"
+                size="sm"
+              >
                 <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-                İndir
+                CSV
               </Button>
             </div>
           </CardHeader>
           <CardContent>
-            {stats.medications && stats.medications.length > 0 ? (
-              <div className="max-h-52 overflow-y-auto">
+            {visibleMeds.length > 0 ? (
+              <>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b bg-gray-50">
                       <th className="text-left p-2 font-medium">İlaç Adı</th>
-                      <th className="text-left p-2 font-medium">Günlük Doz</th>
+                      <th className="text-right p-2 font-medium">Toplam Doz</th>
+                      <th className="text-right p-2 font-medium">Kişi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {stats.medications.map((med, i) => (
+                    {visibleMeds.map((med, i) => (
                       <tr key={i} className="border-b hover:bg-gray-50">
                         <td className="p-2">{med.name}</td>
-                        <td className="p-2">{med.dailyDosage}</td>
+                        <td className="p-2 text-right">{med.totalDosage}</td>
+                        <td className="p-2 text-right text-gray-500">{med.userCount}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+                {totalMedCount > 5 && (
+                  <button
+                    onClick={onShowAllMedications}
+                    className="mt-3 w-full flex items-center justify-center gap-1 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg py-2 transition-colors"
+                  >
+                    Tüm {totalMedCount} ilacı gör
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
+              </>
             ) : (
               <p className="text-gray-400 text-sm text-center py-6">İlaç bilgisi girilmemiş</p>
             )}
@@ -152,7 +213,7 @@ export default function Dashboard({ stats }: DashboardProps) {
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <CardTitle className="text-base">Özel Gereksinim Notları</CardTitle>
-            <CardDescription>Çalışanların girdiği özel gereksinim açıklamaları (Anonim)</CardDescription>
+            <CardDescription>Çalışanların girdiği açıklamalar (Anonim)</CardDescription>
           </CardHeader>
           <CardContent>
             {stats.specialNeedNotes && stats.specialNeedNotes.length > 0 ? (
@@ -172,7 +233,7 @@ export default function Dashboard({ stats }: DashboardProps) {
 
       {/* Charts Row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ChartCard title="Cinsiyet Dağılımı" description="Çalışanların cinsiyete göre dağılımı" id="gender-chart">
+        <ChartCard title="Cinsiyet Dağılımı" description="Çalışanların cinsiyete göre dağılımı" id="gender-chart" fileName="cinsiyet_dagilimi">
           {genderData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>
@@ -195,7 +256,7 @@ export default function Dashboard({ stats }: DashboardProps) {
           ) : <EmptyChart />}
         </ChartCard>
 
-        <ChartCard title="Medeni Durum Dağılımı" description="Çalışanların medeni durumuna göre dağılımı" id="marital-chart">
+        <ChartCard title="Medeni Durum Dağılımı" description="Çalışanların medeni durumuna göre dağılımı" id="marital-chart" fileName="medeni_durum_dagilimi">
           {maritalStatusData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>
@@ -221,7 +282,7 @@ export default function Dashboard({ stats }: DashboardProps) {
 
       {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ChartCard title="Yaş Dağılımı" description="Çalışanların yaş gruplarına göre dağılımı" id="age-chart">
+        <ChartCard title="Yaş Dağılımı" description="Çalışanların yaş gruplarına göre dağılımı" id="age-chart" fileName="yas_dagilimi">
           {ageData.some(d => d.value > 0) ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={ageData}>
@@ -235,7 +296,7 @@ export default function Dashboard({ stats }: DashboardProps) {
           ) : <EmptyChart />}
         </ChartCard>
 
-        <ChartCard title="Kan Grubu Dağılımı" description="Çalışanların kan gruplarına göre dağılımı" id="blood-chart">
+        <ChartCard title="Kan Grubu Dağılımı" description="Çalışanların kan gruplarına göre dağılımı" id="blood-chart" fileName="kan_grubu_dagilimi">
           {bloodTypeData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={bloodTypeData}>
@@ -255,6 +316,7 @@ export default function Dashboard({ stats }: DashboardProps) {
         title="İlçe Dağılımı (İlk 10)"
         description="Çalışanların yaşadığı ilçelere göre dağılımı"
         id="district-chart"
+        fileName="ilce_dagilimi"
       >
         {districtData.length > 0 ? (
           <ResponsiveContainer width="100%" height={300}>
@@ -319,17 +381,30 @@ function HealthCard({ label, value, base }: { label: string; value: number; base
   )
 }
 
-function ChartCard({ title, description, id, children }: {
+function ChartCard({ title, description, id, fileName, children }: {
   title: string
   description: string
   id: string
+  fileName: string
   children: React.ReactNode
 }) {
   return (
     <Card className="border-0 shadow-sm">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">{title}</CardTitle>
-        <CardDescription className="text-xs">{description}</CardDescription>
+        <div className="flex items-start justify-between">
+          <div>
+            <CardTitle className="text-base">{title}</CardTitle>
+            <CardDescription className="text-xs">{description}</CardDescription>
+          </div>
+          <button
+            onClick={() => downloadSvgAsPng(id, fileName)}
+            title="PNG olarak indir"
+            className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md px-2 py-1 transition-colors ml-2 shrink-0"
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            PNG
+          </button>
+        </div>
       </CardHeader>
       <CardContent>
         <div id={id}>{children}</div>

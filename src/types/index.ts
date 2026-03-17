@@ -62,6 +62,12 @@ export interface Medication {
   dailyDosage: string
 }
 
+export interface AggregatedMedication {
+  name: string
+  totalDosage: string
+  userCount: number
+}
+
 export interface DashboardStats {
   totalRegisteredUsers: number   // Total active users registered in system
   totalEmployees: number         // Employees who started/completed form
@@ -80,6 +86,6 @@ export interface DashboardStats {
   genderDistribution: { [key: string]: number }
   ageDistribution: { [key: string]: number }
   districtDistribution: { [key: string]: number }
-  medications: Medication[]
+  medications: AggregatedMedication[]
   specialNeedNotes: string[]
 }
