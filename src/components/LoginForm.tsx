@@ -4,20 +4,33 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import Image from "next/image"
-import { User, Lock } from "lucide-react"
+import { User, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react"
 
 interface LoginFormProps {
-  onLogin: (username: string) => void
+  onLogin: (username: string, password?: string) => void
+  needsPassword: boolean
+  onResetStep: () => void
   loading: boolean
   error: string | null
 }
 
-export default function LoginForm({ onLogin, loading, error }: LoginFormProps) {
+export default function LoginForm({ onLogin, needsPassword, onResetStep, loading, error }: LoginFormProps) {
   const [username, setUsername] = useState("")
+  const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    onLogin(username)
+    if (needsPassword) {
+      onLogin(username, password)
+    } else {
+      onLogin(username)
+    }
+  }
+
+  const handleBack = () => {
+    setPassword("")
+    onResetStep()
   }
 
   return (
@@ -79,7 +92,11 @@ export default function LoginForm({ onLogin, loading, error }: LoginFormProps) {
           <div className="bg-white rounded-2xl shadow-xl p-8">
             <div className="mb-8">
               <h2 className="text-2xl font-bold text-gray-900">Hoş Geldiniz</h2>
-              <p className="text-gray-500 mt-1">Devam etmek için kullanıcı adınızı giriniz</p>
+              <p className="text-gray-500 mt-1">
+                {needsPassword
+                  ? "Şifrenizi girerek devam edin"
+                  : "Devam etmek için kullanıcı adınızı giriniz"}
+              </p>
             </div>
 
             {error && (
@@ -90,6 +107,7 @@ export default function LoginForm({ onLogin, loading, error }: LoginFormProps) {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Username field — always visible but readonly when on password step */}
               <div>
                 <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1.5">
                   Kullanıcı Adı
@@ -104,30 +122,75 @@ export default function LoginForm({ onLogin, loading, error }: LoginFormProps) {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
-                    disabled={loading}
+                    disabled={loading || needsPassword}
                     placeholder="Kullanıcı adınızı giriniz"
-                    className="pl-10 h-11 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl"
+                    className={`pl-10 h-11 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl ${needsPassword ? "bg-gray-50 text-gray-500" : ""}`}
                   />
                 </div>
               </div>
 
-              <Button
-                type="submit"
-                className="w-full h-11 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all duration-200"
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Giriş yapılıyor...
-                  </span>
-                ) : (
-                  "Giriş Yap"
+              {/* Password field — only shown when needsPassword */}
+              {needsPassword && (
+                <div>
+                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
+                    Şifre
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <Lock className="h-4 w-4 text-gray-400" />
+                    </div>
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      disabled={loading}
+                      autoFocus
+                      placeholder="Şifrenizi giriniz"
+                      className="pl-10 pr-10 h-11 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                {needsPassword && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBack}
+                    disabled={loading}
+                    className="h-11 px-4 rounded-xl border-gray-200"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
                 )}
-              </Button>
+                <Button
+                  type="submit"
+                  className="flex-1 h-11 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all duration-200"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <span className="flex items-center gap-2">
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      </svg>
+                      Giriş yapılıyor...
+                    </span>
+                  ) : (
+                    needsPassword ? "Giriş Yap" : "Devam Et"
+                  )}
+                </Button>
+              </div>
             </form>
 
             <div className="mt-6 pt-6 border-t border-gray-100">

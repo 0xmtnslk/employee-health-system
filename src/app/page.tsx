@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import LoginForm from "@/components/LoginForm"
+import ChangePasswordModal from "@/components/ChangePasswordModal"
 import EmployeeForm from "@/components/EmployeeForm"
 import Dashboard from "@/components/Dashboard"
 import MedicationsPage from "@/components/MedicationsPage"
@@ -28,6 +29,8 @@ export default function Home() {
   const [selectedEmployeeData, setSelectedEmployeeData] = useState<any>(null)
   const [startFromEmployeeSection, setStartFromEmployeeSection] = useState(false)
   const [userOwnEmployeeId, setUserOwnEmployeeId] = useState<string | null>(null)
+  const [loginNeedsPassword, setLoginNeedsPassword] = useState(false)
+  const [mustChangePassword, setMustChangePassword] = useState(false)
   const [userOwnEmployeeData, setUserOwnEmployeeData] = useState<any>(null)
 
   useEffect(() => {
@@ -55,22 +58,29 @@ export default function Home() {
     }
   }
 
-  const handleLogin = async (username: string) => {
+  const handleLogin = async (username: string, password?: string) => {
     setLoading(true)
     setLoginError(null)
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username }),
+        body: JSON.stringify({ username, ...(password ? { password } : {}) }),
       })
       const data = await response.json()
+      if (data.needsPassword) {
+        setLoginNeedsPassword(true)
+        setLoading(false)
+        return
+      }
       if (response.ok) {
         setCurrentUser(data.user)
         localStorage.setItem("currentUser", JSON.stringify(data.user))
         setActiveTab("form")
-        // Fetch existing employee form data for the logged-in user
         fetchUserEmployee(data.user.id)
+        if (data.mustChangePassword) {
+          setMustChangePassword(true)
+        }
       } else {
         setLoginError(data.error || "Giriş başarısız")
       }
@@ -89,6 +99,8 @@ export default function Home() {
     setSelectedEmployeeData(null)
     setUserOwnEmployeeId(null)
     setUserOwnEmployeeData(null)
+    setLoginNeedsPassword(false)
+    setMustChangePassword(false)
   }
 
   const fetchStats = async () => {
@@ -227,11 +239,30 @@ export default function Home() {
   const isUser = currentUser?.role === "user"
 
   if (!currentUser) {
-    return <LoginForm onLogin={handleLogin} loading={loading} error={loginError} />
+    return (
+      <LoginForm
+        onLogin={handleLogin}
+        needsPassword={loginNeedsPassword}
+        onResetStep={() => setLoginNeedsPassword(false)}
+        loading={loading}
+        error={loginError}
+      />
+    )
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {mustChangePassword && currentUser && (
+        <ChangePasswordModal
+          userId={currentUser.id}
+          isMandatory={true}
+          onSuccess={() => {
+            setMustChangePassword(false)
+            setCurrentUser({ ...currentUser, mustChangePassword: false })
+            localStorage.setItem("currentUser", JSON.stringify({ ...currentUser, mustChangePassword: false }))
+          }}
+        />
+      )}
       <Sidebar
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -396,7 +427,7 @@ export default function Home() {
 
           {/* Users Tab - Admin only */}
           {activeTab === "users" && canManageUsers && (
-            <UserManagement loading={loading} />
+            <UserManagement loading={loading} currentUser={currentUser} />
           )}
 
           {/* CSV Upload Tab - Admin only */}

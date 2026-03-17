@@ -1,9 +1,13 @@
 import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
+const DEFAULT_PASSWORD = 'Mlp*liv1923'
 
 async function main() {
   console.log('Seed başlıyor...')
+
+  const hashed = await bcrypt.hash(DEFAULT_PASSWORD, 10)
 
   const admin = await prisma.user.upsert({
     where: { username: 'admin' },
@@ -11,16 +15,20 @@ async function main() {
       fullName: 'Admin',
       role: 'admin',
       isActive: true,
+      // Şifresi yoksa varsayılan şifreyi ata
+      ...(await prisma.user.findUnique({ where: { username: 'admin' } }).then(u => !u?.password ? { password: hashed, mustChangePassword: true } : {})),
     },
     create: {
       username: 'admin',
       fullName: 'Admin',
       role: 'admin',
       isActive: true,
+      password: hashed,
+      mustChangePassword: true,
     },
   })
 
-  console.log(`Admin kullanıcısı hazır: ${admin.username} (${admin.id})`)
+  console.log(`Admin hazır: ${admin.username} (mustChangePassword: ${admin.mustChangePassword})`)
   console.log('Seed tamamlandı.')
 }
 

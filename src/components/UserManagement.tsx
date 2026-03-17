@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RefreshCw, Plus, X, UserCheck, UserX, Search } from "lucide-react"
+import { RefreshCw, Plus, X, UserCheck, UserX, Search, KeyRound } from "lucide-react"
 
 interface User {
   id: string
@@ -18,14 +18,16 @@ interface User {
   department?: string
   title?: string
   isActive: boolean
+  mustChangePassword?: boolean
   createdAt: string
 }
 
 interface UserManagementProps {
   loading: boolean
+  currentUser: { id: string; role: string }
 }
 
-export default function UserManagement({ loading }: UserManagementProps) {
+export default function UserManagement({ loading, currentUser }: UserManagementProps) {
   const [users, setUsers] = useState<User[]>([])
   const [fetchError, setFetchError] = useState<string | null>(null)
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
@@ -67,6 +69,23 @@ export default function UserManagement({ loading }: UserManagementProps) {
       })
       if (!response.ok) throw new Error("Rol güncellenirken bir hata oluştu")
       showMessage("success", "Kullanıcı rolü güncellendi")
+      fetchUsers()
+    } catch (error) {
+      showMessage("error", error instanceof Error ? error.message : "Bir hata oluştu")
+    }
+  }
+
+  const handleResetPassword = async (userId: string, fullName: string) => {
+    if (!confirm(`"${fullName}" kullanıcısının şifresini varsayılan şifreye sıfırlamak istiyor musunuz?\n\nVarsayılan şifre: Mlp*liv1923`)) return
+    try {
+      const response = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requesterId: currentUser.id, targetUserId: userId }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Şifre sıfırlanırken hata oluştu")
+      showMessage("success", data.message || "Şifre sıfırlandı")
       fetchUsers()
     } catch (error) {
       showMessage("error", error instanceof Error ? error.message : "Bir hata oluştu")
@@ -363,6 +382,20 @@ export default function UserManagement({ loading }: UserManagementProps) {
                       <option value="yönetici">Yönetici</option>
                       <option value="admin">Admin</option>
                     </Select>
+                    {(user.role === "admin" || user.role === "yönetici") && (
+                      <button
+                        onClick={() => handleResetPassword(user.id, user.fullName)}
+                        disabled={loading}
+                        title={`Şifreyi varsayılana sıfırla${user.mustChangePassword ? " (Şifre değiştirilmedi)" : ""}`}
+                        className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
+                          user.mustChangePassword
+                            ? "text-amber-500 hover:bg-amber-50 hover:text-amber-700"
+                            : "text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        }`}
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </button>
+                    )}
                     <button
                       onClick={() => handleToggleActive(user.id, user.isActive)}
                       disabled={loading}

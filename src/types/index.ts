@@ -2,13 +2,14 @@ export interface User {
   id: string
   username: string   // SamAccountName
   name?: string      // Name
-  password: string
+  password?: string
   fullName: string   // DisplayName
   role: "admin" | "yönetici" | "user"
   email?: string     // Mail
   department?: string
   title?: string
   isActive: boolean
+  mustChangePassword?: boolean
   createdAt: string
   updatedAt: string
 }

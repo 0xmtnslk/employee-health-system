@@ -1,8 +1,11 @@
 "use client"
 
+import { useState } from "react"
 import { User } from "@/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Mail, Building2, Briefcase, AtSign, Shield, Tag, User as UserIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Mail, Building2, Briefcase, AtSign, Shield, Tag, User as UserIcon, KeyRound } from "lucide-react"
+import ChangePasswordModal from "@/components/ChangePasswordModal"
 
 interface UserProfileProps {
   user: User
@@ -16,6 +19,8 @@ const roleLabel: Record<string, { label: string; color: string; description: str
 
 export default function UserProfile({ user }: UserProfileProps) {
   const role = roleLabel[user.role] || { label: user.role, color: "bg-gray-100 text-gray-700 border-gray-200", description: "" }
+  const [showChangePassword, setShowChangePassword] = useState(false)
+  const needsPassword = user.role === "admin" || user.role === "yönetici"
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -118,6 +123,41 @@ export default function UserProfile({ user }: UserProfileProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Password Change — only for admin / yönetici */}
+      {needsPassword && (
+        <Card className="border-0 shadow-md">
+          <CardHeader>
+            <CardTitle className="text-lg">Güvenlik</CardTitle>
+            <CardDescription>Hesap şifrenizi buradan güncelleyebilirsiniz</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {user.mustChangePassword && (
+              <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700 flex items-center gap-2">
+                <span>⚠</span>
+                Varsayılan şifre hâlâ aktif. Lütfen şifrenizi değiştirin.
+              </div>
+            )}
+            <Button
+              onClick={() => setShowChangePassword(true)}
+              variant="outline"
+              className="flex items-center gap-2 border-gray-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+            >
+              <KeyRound className="h-4 w-4" />
+              Şifremi Değiştir
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {showChangePassword && (
+        <ChangePasswordModal
+          userId={user.id}
+          isMandatory={false}
+          onSuccess={() => setShowChangePassword(false)}
+          onCancel={() => setShowChangePassword(false)}
+        />
+      )}
     </div>
   )
 }
