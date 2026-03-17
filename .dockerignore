@@ -2,10 +2,31 @@ node_modules
 .next
 .git
 .gitignore
+
+# Replit dosyaları
+.replit
+.local
+.agents
+.cache
+.config
+attached_assets
+build.log
+
+# Dokümantasyon
+*.md
+DOCKER_COMMANDS.md
+DOCKER_TROUBLESHOOTING.md
+CSV_PASSWORDLESS_LOGIN_CHANGES.md
+ROLES_AND_PERMISSIONS.md
+SETUP.md
 README.md
-Dockerfile
-docker-compose.yml
+
+# Env dosyaları
 .env
 .env.local
 .env.production
 .env.development
+
+# Init scriptleri (entrypoint.sh kullanılıyor)
+init-db.sh
+init-db.bat

@@ -1,59 +1,53 @@
-# Base image
-FROM node:18-alpine3.18 AS base
-
-# Install dependencies only when needed
-FROM base AS deps
+FROM node:20-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
+
+# ── Tüm bağımlılıklar (build için) ─────────────────────────────────────────
+FROM base AS deps
 WORKDIR /app
-
-# Install dependencies
-COPY package.json ./
+COPY package.json package-lock.json* ./
 COPY prisma ./prisma
-RUN npm install --legacy-peer-deps
+RUN npm ci
 
-# Rebuild the source code only when needed
+# ── Sadece üretim bağımlılıkları (runtime için) ────────────────────────────
+FROM base AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json* ./
+COPY prisma ./prisma
+RUN npm ci --omit=dev
+RUN npx prisma generate
+
+# ── Derleme ────────────────────────────────────────────────────────────────
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Generate Prisma Client
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npx prisma generate
-
-# Build the application
 RUN npm run build
 
-# Production image, copy all the files and run next
+# ── Üretim imajı ───────────────────────────────────────────────────────────
 FROM base AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
-# Install OpenSSL and libssl1.1 for Prisma
-RUN apk add --no-cache openssl libssl1.1 libcrypto1.1
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+COPY --from=builder  --chown=nextjs:nodejs /app/public        ./public
+COPY --from=builder  --chown=nextjs:nodejs /app/.next         ./.next
+COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder  --chown=nextjs:nodejs /app/package.json  ./package.json
+COPY --from=builder  --chown=nextjs:nodejs /app/prisma        ./prisma
 
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-
-# Copy Prisma files and node modules
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/package.json ./package.json
-
-# Set proper permissions for node_modules
-RUN chown -R nextjs:nodejs /app/node_modules
-RUN chown -R nextjs:nodejs /app/.next
-RUN chown -R nextjs:nodejs /app/prisma
+COPY --chown=nextjs:nodejs entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
 
 USER nextjs
 
 EXPOSE 3000
 
-ENV PORT 3000
-
-# Initialize database on startup
-CMD ["sh", "-c", "npx prisma db push --skip-generate && npx prisma db seed && node server.js"]
+ENTRYPOINT ["/bin/sh", "./entrypoint.sh"]

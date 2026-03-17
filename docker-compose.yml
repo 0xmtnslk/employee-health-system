@@ -1,7 +1,7 @@
 services:
   postgres:
-    image: postgres:15-alpine
-    container_name: employee-health-postgres
+    image: postgres:16-alpine
+    container_name: psikorisks-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -21,18 +21,17 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: employee-health-app
+    container_name: psikorisks-app
     restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/employee_health?schema=public
       NODE_ENV: production
+      PORT: 3000
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ./prisma:/app/prisma
 
 volumes:
   postgres_data:
