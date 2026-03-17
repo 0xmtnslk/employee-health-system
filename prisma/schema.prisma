@@ -1,0 +1,107 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String?
+  fullName  String
+  role      String   @default("user") // "admin", "yönetici", "user"
+  
+  // Additional fields from CSV import
+  email     String?
+  department String?
+  title     String?
+  
+  // Status tracking
+  isActive  Boolean  @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  employees Employee[]
+  
+  @@map("users")
+}
+
+model Employee {
+  id                String   @id @default(cuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // User relation
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id])
+  
+  // Employee personal information
+  fullName          String
+  age               Int
+  gender            String
+  address           String
+  city              String   // Default: Istanbul
+  district          String
+  homePhone         String?
+  mobilePhone       String
+  
+  // Emergency contact
+  emergencyName     String
+  emergencyPhone    String
+  emergencyRelation String
+  
+  // Marital status
+  maritalStatus     String
+  
+  // Admin/Psychologist filled information
+  psychologicalIllness      Boolean
+  psychologicalIllnessDetail String?
+  chronicIllness           Boolean
+  chronicIllnessDetail     String?
+  medication               Boolean
+  selfHarm                 Boolean
+  selfHarmDetail           String?
+  addictionTreatment       Boolean
+  addictionStatus          String   // "treated", "not_using", "no"
+  
+  // Disability information
+  disability               String   // "none", "hearing", "vision", "physical", "mental", "other"
+  disabilityDetail         String?
+  
+  // Household disability
+  householdDisability      String   // "none", "hearing", "vision", "physical", "mental", "other"
+  householdDisabilityDetail String?
+  
+  // Status tracking
+  employeeSectionComplete  Boolean  @default(false)
+  adminSectionComplete     Boolean  @default(false)
+  
+  // Archive status
+  isArchived               Boolean  @default(false)
+  
+  // Relations
+  medications Medication[]
+  
+  @@map("employees")
+}
+
+model Medication {
+  id          String   @id @default(cuid())
+  employeeId  String
+  name        String
+  dailyDosage String
+  createdAt   DateTime @default(now())
+  
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  @@map("medications")
+}
