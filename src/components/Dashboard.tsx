@@ -1,11 +1,11 @@
 "use client"
 
-import { useRef, useCallback } from "react"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AggregatedMedication, DashboardStats } from "@/types"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList } from "recharts"
 import { Button } from "@/components/ui/button"
-import { Download, FileSpreadsheet, Users, ClipboardCheck, Clock, AlertCircle, ChevronRight, Image as ImageIcon } from "lucide-react"
+import { FileSpreadsheet, Users, ClipboardCheck, Clock, AlertCircle, ChevronRight, Image as ImageIcon } from "lucide-react"
 
 interface DashboardProps {
   stats: DashboardStats
@@ -290,7 +290,9 @@ export default function Dashboard({ stats, onShowAllMedications }: DashboardProp
                 <XAxis dataKey="name" />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Kişi" />
+                <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Kişi">
+                  <LabelList dataKey="value" position="top" style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           ) : <EmptyChart />}
@@ -304,7 +306,9 @@ export default function Dashboard({ stats, onShowAllMedications }: DashboardProp
                 <XAxis dataKey="name" />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#EF4444" radius={[4, 4, 0, 0]} name="Kişi" />
+                <Bar dataKey="value" fill="#EF4444" radius={[4, 4, 0, 0]} name="Kişi">
+                  <LabelList dataKey="value" position="top" style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           ) : <EmptyChart />}
@@ -325,7 +329,9 @@ export default function Dashboard({ stats, onShowAllMedications }: DashboardProp
               <XAxis type="number" allowDecimals={false} />
               <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 12 }} />
               <Tooltip />
-              <Bar dataKey="value" fill="#8B5CF6" radius={[0, 4, 4, 0]} name="Kişi" />
+              <Bar dataKey="value" fill="#8B5CF6" radius={[0, 4, 4, 0]} name="Kişi">
+                <LabelList dataKey="value" position="right" style={{ fontSize: 12, fill: "#374151", fontWeight: 600 }} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         ) : <EmptyChart />}
