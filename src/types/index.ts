@@ -46,6 +46,7 @@ export interface EmployeeFormData {
   chronicIllnessDetail?: string
   medication: boolean
   medications: Medication[]
+  specialNeedNote?: string
   selfHarm: boolean
   selfHarmDetail?: string
   addictionTreatment: boolean
@@ -62,9 +63,11 @@ export interface Medication {
 }
 
 export interface DashboardStats {
-  totalEmployees: number
-  completedForms: number
-  pendingForms: number
+  totalRegisteredUsers: number   // Total active users registered in system
+  totalEmployees: number         // Employees who started/completed form
+  completedForms: number         // Both sections complete
+  pendingForms: number           // Started but not fully complete
+  notStartedCount: number        // Users who haven't started at all
   psychologicalIllnessCount: number
   chronicIllnessCount: number
   medicationCount: number
@@ -72,9 +75,11 @@ export interface DashboardStats {
   addictionTreatedCount: number
   disabilityCount: number
   householdDisabilityCount: number
+  bloodTypeDistribution: { [key: string]: number }
   maritalStatusDistribution: { [key: string]: number }
   genderDistribution: { [key: string]: number }
   ageDistribution: { [key: string]: number }
   districtDistribution: { [key: string]: number }
   medications: Medication[]
+  specialNeedNotes: string[]
 }

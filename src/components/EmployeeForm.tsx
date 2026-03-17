@@ -47,6 +47,7 @@ export default function EmployeeForm({
     chronicIllnessDetail: initialData?.chronicIllnessDetail || "",
     medication: initialData?.medication || false,
     medications: initialData?.medications || [],
+    specialNeedNote: initialData?.specialNeedNote || "",
     selfHarm: initialData?.selfHarm || false,
     selfHarmDetail: initialData?.selfHarmDetail || "",
     addictionTreatment: initialData?.addictionTreatment || false,
@@ -370,42 +371,65 @@ export default function EmployeeForm({
 
             {/* Medication */}
             <RadioField
-              label="Sürekli kullandığınız bir ilaç ve özel bir gereksiniminiz var mı?"
+              label="Sürekli kullandığınız bir ilaç ve/veya özel bir gereksiniminiz var mı?"
               name="medication"
               value={formData.medication}
               onChange={(v) => handleInputChange("medication", v)}
             >
               {formData.medication && (
-                <div className="space-y-3 mt-2">
-                  {formData.medications.map((med, index) => (
-                    <div key={index} className="flex gap-2 items-start">
-                      <div className="flex-1 grid grid-cols-2 gap-2">
-                        <Input
-                          placeholder="İlaç adı"
-                          value={med.name}
-                          onChange={(e) => handleMedicationChange(index, "name", e.target.value)}
-                        />
-                        <Input
-                          placeholder="Günlük doz miktarı"
-                          value={med.dailyDosage}
-                          onChange={(e) => handleMedicationChange(index, "dailyDosage", e.target.value)}
-                        />
+                <div className="space-y-4 mt-3">
+                  {/* Special Need Note */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-gray-600 font-medium">
+                      Özel Gereksinim Notu <span className="text-gray-400">(opsiyonel — metin olarak açıklayabilirsiniz)</span>
+                    </Label>
+                    <Textarea
+                      value={formData.specialNeedNote || ""}
+                      onChange={(e) => handleInputChange("specialNeedNote", e.target.value)}
+                      placeholder="Özel gereksinimlerinizi buraya yazabilirsiniz..."
+                      rows={2}
+                    />
+                  </div>
+
+                  {/* Medication list */}
+                  <div className="space-y-2">
+                    <Label className="text-xs text-gray-600 font-medium">
+                      Kullandığınız İlaçlar <span className="text-gray-400">(opsiyonel — ilaç adı ve doz ekleyebilirsiniz)</span>
+                    </Label>
+                    {formData.medications.map((med, index) => (
+                      <div key={index} className="flex gap-2 items-start">
+                        <div className="flex-1 grid grid-cols-2 gap-2">
+                          <Input
+                            placeholder="İlaç adı"
+                            value={med.name}
+                            onChange={(e) => handleMedicationChange(index, "name", e.target.value)}
+                          />
+                          <Input
+                            placeholder="Günlük doz miktarı"
+                            value={med.dailyDosage}
+                            onChange={(e) => handleMedicationChange(index, "dailyDosage", e.target.value)}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          onClick={() => removeMedication(index)}
+                          className="flex-shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => removeMedication(index)}
-                        className="flex-shrink-0"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button type="button" variant="outline" onClick={addMedication} className="w-full">
-                    <Plus className="h-4 w-4 mr-2" />
-                    İlaç Ekle
-                  </Button>
+                    ))}
+                    <Button type="button" variant="outline" onClick={addMedication} className="w-full">
+                      <Plus className="h-4 w-4 mr-2" />
+                      İlaç Ekle
+                    </Button>
+                  </div>
+
+                  <p className="text-xs text-gray-500">
+                    Her iki alan da doldurulabilir, yalnızca biri doldurulabilir veya ikisi birden boş bırakılabilir.
+                  </p>
                 </div>
               )}
             </RadioField>

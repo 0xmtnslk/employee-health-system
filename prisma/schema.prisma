@@ -66,6 +66,9 @@ model Employee {
   // Blood type
   bloodType         String?
   
+  // Special need note (medication question)
+  specialNeedNote          String?
+  
   // Admin/Psychologist filled information
   psychologicalIllness      Boolean
   psychologicalIllnessDetail String?

@@ -4,19 +4,27 @@ import { DashboardStats } from '@/types'
 
 export async function GET() {
   try {
-    const employees = await prisma.employee.findMany({
-      where: {
-        isArchived: false
-      },
-      include: {
-        medications: true
-      }
+    // Total registered users (role=user, active)
+    const totalRegisteredUsers = await prisma.user.count({
+      where: { isActive: true }
     })
-    
+
+    // All non-archived employees (users who started the form)
+    const employees = await prisma.employee.findMany({
+      where: { isArchived: false },
+      include: { medications: true }
+    })
+
+    // Employee userId set for linking
+    const employeeUserIds = new Set(employees.filter(e => e.userId).map(e => e.userId))
+
     const totalEmployees = employees.length
     const completedForms = employees.filter(e => e.employeeSectionComplete && e.adminSectionComplete).length
+    const employeeSectionOnlyCount = employees.filter(e => e.employeeSectionComplete && !e.adminSectionComplete).length
     const pendingForms = totalEmployees - completedForms
-    
+    const notStartedCount = totalRegisteredUsers - employeeUserIds.size
+
+    // Health stats
     const psychologicalIllnessCount = employees.filter(e => e.psychologicalIllness).length
     const chronicIllnessCount = employees.filter(e => e.chronicIllness).length
     const medicationCount = employees.filter(e => e.medication).length
@@ -24,27 +32,41 @@ export async function GET() {
     const addictionTreatedCount = employees.filter(e => e.addictionStatus === 'treated').length
     const disabilityCount = employees.filter(e => e.disability !== 'none').length
     const householdDisabilityCount = employees.filter(e => e.householdDisability !== 'none').length
-    
-    // Get all medications
-    const medications = employees.flatMap(e => 
-      e.medications.map(m => ({
-        name: m.name,
-        dailyDosage: m.dailyDosage
-      }))
+
+    // All medications list
+    const medications = employees.flatMap(e =>
+      e.medications.map(m => ({ name: m.name, dailyDosage: m.dailyDosage }))
     )
-    
+
+    // Special need notes
+    const specialNeedNotes = employees
+      .filter(e => e.specialNeedNote && e.specialNeedNote.trim())
+      .map(e => e.specialNeedNote as string)
+
+    // Blood type distribution
+    const bloodTypeDistribution: { [key: string]: number } = {}
+    employees.forEach(e => {
+      if (e.bloodType) {
+        bloodTypeDistribution[e.bloodType] = (bloodTypeDistribution[e.bloodType] || 0) + 1
+      }
+    })
+
     // Marital status distribution
     const maritalStatusDistribution: { [key: string]: number } = {}
     employees.forEach(e => {
-      maritalStatusDistribution[e.maritalStatus] = (maritalStatusDistribution[e.maritalStatus] || 0) + 1
+      if (e.maritalStatus) {
+        maritalStatusDistribution[e.maritalStatus] = (maritalStatusDistribution[e.maritalStatus] || 0) + 1
+      }
     })
-    
+
     // Gender distribution
     const genderDistribution: { [key: string]: number } = {}
     employees.forEach(e => {
-      genderDistribution[e.gender] = (genderDistribution[e.gender] || 0) + 1
+      if (e.gender) {
+        genderDistribution[e.gender] = (genderDistribution[e.gender] || 0) + 1
+      }
     })
-    
+
     // Age distribution (grouped)
     const ageDistribution: { [key: string]: number } = {
       '18-25': 0,
@@ -61,17 +83,21 @@ export async function GET() {
       else if (age >= 46 && age <= 55) ageDistribution['46-55']++
       else if (age >= 56) ageDistribution['56+']++
     })
-    
+
     // District distribution
     const districtDistribution: { [key: string]: number } = {}
     employees.forEach(e => {
-      districtDistribution[e.district] = (districtDistribution[e.district] || 0) + 1
+      if (e.district) {
+        districtDistribution[e.district] = (districtDistribution[e.district] || 0) + 1
+      }
     })
-    
+
     const stats: DashboardStats = {
+      totalRegisteredUsers,
       totalEmployees,
       completedForms,
       pendingForms,
+      notStartedCount: Math.max(0, notStartedCount),
       psychologicalIllnessCount,
       chronicIllnessCount,
       medicationCount,
@@ -79,13 +105,15 @@ export async function GET() {
       addictionTreatedCount,
       disabilityCount,
       householdDisabilityCount,
+      bloodTypeDistribution,
       maritalStatusDistribution,
       genderDistribution,
       ageDistribution,
       districtDistribution,
-      medications
+      medications,
+      specialNeedNotes
     }
-    
+
     return NextResponse.json(stats)
   } catch (error) {
     console.error('Error fetching stats:', error)

@@ -25,13 +25,33 @@ export default function Home() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [selectedEmployeeData, setSelectedEmployeeData] = useState<any>(null)
   const [startFromEmployeeSection, setStartFromEmployeeSection] = useState(false)
+  const [userOwnEmployeeId, setUserOwnEmployeeId] = useState<string | null>(null)
+  const [userOwnEmployeeData, setUserOwnEmployeeData] = useState<any>(null)
 
   useEffect(() => {
     const savedUser = localStorage.getItem("currentUser")
     if (savedUser) {
-      setCurrentUser(JSON.parse(savedUser))
+      const user = JSON.parse(savedUser)
+      setCurrentUser(user)
+      fetchUserEmployee(user.id)
     }
   }, [])
+
+  const fetchUserEmployee = async (userId: string) => {
+    try {
+      const res = await fetch(`/api/employees/by-user?userId=${userId}`)
+      if (!res.ok) return
+      const data = await res.json()
+      if (data && data.id) {
+        setUserOwnEmployeeId(data.id)
+        setUserOwnEmployeeData(data)
+        setSelectedEmployeeData(data)
+        setSelectedEmployeeId(data.id)
+      }
+    } catch {
+      // silent fail, just show empty form
+    }
+  }
 
   const handleLogin = async (username: string) => {
     setLoading(true)
@@ -47,6 +67,8 @@ export default function Home() {
         setCurrentUser(data.user)
         localStorage.setItem("currentUser", JSON.stringify(data.user))
         setActiveTab("form")
+        // Fetch existing employee form data for the logged-in user
+        fetchUserEmployee(data.user.id)
       } else {
         setLoginError(data.error || "Giriş başarısız")
       }
@@ -63,6 +85,8 @@ export default function Home() {
     setActiveTab("form")
     setSelectedEmployeeId(null)
     setSelectedEmployeeData(null)
+    setUserOwnEmployeeId(null)
+    setUserOwnEmployeeData(null)
   }
 
   const fetchStats = async () => {
@@ -97,7 +121,15 @@ export default function Home() {
         body: JSON.stringify(payload),
       })
       if (response.ok) {
+        const created = await response.json()
         setFormSuccess("Form başarıyla kaydedildi!")
+        // Update own employee ID and data for subsequent edits
+        if (created.id) {
+          setUserOwnEmployeeId(created.id)
+          setUserOwnEmployeeData(created)
+          setSelectedEmployeeId(created.id)
+          setSelectedEmployeeData(created)
+        }
         setTimeout(() => setFormSuccess(null), 3000)
       } else {
         const errorData = await response.json()
@@ -201,13 +233,25 @@ export default function Home() {
       <Sidebar
         activeTab={activeTab}
         onTabChange={(tab) => {
-          // Block regular users from accessing admin tabs
           if (isUser && (tab === "dashboard" || tab === "employees" || tab === "users" || tab === "csv")) {
             return
           }
           setActiveTab(tab)
-          setSelectedEmployeeId(null)
-          setSelectedEmployeeData(null)
+          // When going to form tab, restore the user's own form if available
+          if (tab === "form") {
+            if (userOwnEmployeeId && userOwnEmployeeData) {
+              setSelectedEmployeeId(userOwnEmployeeId)
+              setSelectedEmployeeData(userOwnEmployeeData)
+            } else {
+              setSelectedEmployeeId(null)
+              setSelectedEmployeeData(null)
+            }
+          } else {
+            if (selectedEmployeeId !== userOwnEmployeeId) {
+              setSelectedEmployeeId(null)
+              setSelectedEmployeeData(null)
+            }
+          }
         }}
         currentUser={currentUser}
         onLogout={handleLogout}
@@ -233,43 +277,67 @@ export default function Home() {
                 </div>
               )}
 
-              {selectedEmployeeData ? (
+              {/* Admin/Yönetici editing a DIFFERENT employee's form (not their own) */}
+              {!isUser && selectedEmployeeData && selectedEmployeeData._prefilledUserId ? (
                 <div>
                   <div className="mb-6">
                     <button
-                      onClick={() => {
-                        setSelectedEmployeeId(null)
-                        setSelectedEmployeeData(null)
-                      }}
+                      onClick={() => { setSelectedEmployeeId(null); setSelectedEmployeeData(userOwnEmployeeId ? selectedEmployeeData : null); setActiveTab("employees") }}
                       className="flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium text-sm"
                     >
                       ← Listeye Dön
                     </button>
                   </div>
-                  {selectedEmployeeData._prefilledUserId ? (
-                    // Start fresh form for a user who hasn't started yet, with prefilled name
-                    <EmployeeForm
-                      onSubmit={(data) => {
-                        const prefilledUserId = selectedEmployeeData._prefilledUserId
-                        setSelectedEmployeeData(null)
-                        handleFormSubmit({ ...data, userId: prefilledUserId })
-                      }}
-                      initialData={{ fullName: selectedEmployeeData.fullName }}
-                      showAdminSection={canViewAdminSection}
-                      showEmployeeSection={true}
-                      isUser={false}
-                    />
-                  ) : (
-                    <EmployeeForm
-                      onSubmit={handleEmployeeUpdate}
-                      initialData={selectedEmployeeData}
-                      showAdminSection={canViewAdminSection}
-                      showEmployeeSection={!startFromEmployeeSection}
-                      isUser={isUser}
-                    />
+                  <EmployeeForm
+                    onSubmit={(data) => {
+                      const prefilledUserId = selectedEmployeeData._prefilledUserId
+                      setSelectedEmployeeData(null)
+                      setSelectedEmployeeId(null)
+                      handleFormSubmit({ ...data, userId: prefilledUserId })
+                    }}
+                    initialData={{ fullName: selectedEmployeeData.fullName }}
+                    showAdminSection={canViewAdminSection}
+                    showEmployeeSection={true}
+                    isUser={false}
+                  />
+                </div>
+              ) : !isUser && selectedEmployeeId && selectedEmployeeId !== userOwnEmployeeId ? (
+                /* Admin/Yönetici editing a different employee (selected from list) */
+                <div>
+                  <div className="mb-6">
+                    <button
+                      onClick={() => { setSelectedEmployeeId(null); setSelectedEmployeeData(null); setActiveTab("employees") }}
+                      className="flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium text-sm"
+                    >
+                      ← Listeye Dön
+                    </button>
+                  </div>
+                  <EmployeeForm
+                    onSubmit={handleEmployeeUpdate}
+                    initialData={selectedEmployeeData}
+                    showAdminSection={canViewAdminSection}
+                    showEmployeeSection={!startFromEmployeeSection}
+                    isUser={false}
+                  />
+                </div>
+              ) : userOwnEmployeeId && selectedEmployeeData && !selectedEmployeeData._prefilledUserId ? (
+                /* User (or admin) viewing their OWN pre-filled form */
+                <div>
+                  {isUser && (
+                    <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-700">
+                      Daha önce doldurduğunuz form görüntülenmektedir. Değişiklik yapıp yeniden kaydedebilirsiniz.
+                    </div>
                   )}
+                  <EmployeeForm
+                    onSubmit={handleEmployeeUpdate}
+                    initialData={selectedEmployeeData}
+                    showAdminSection={canViewAdminSection}
+                    showEmployeeSection={true}
+                    isUser={isUser}
+                  />
                 </div>
               ) : (
+                /* Empty form – user hasn't filled anything yet */
                 <EmployeeForm
                   onSubmit={handleFormSubmit}
                   showAdminSection={canViewAdminSection}

@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
         emergencyRelation: body.emergencyRelation,
         maritalStatus: body.maritalStatus,
         bloodType: body.bloodType || null,
+        specialNeedNote: body.specialNeedNote || null,
         
         // Admin/Psychologist section
         psychologicalIllness: body.psychologicalIllness,
