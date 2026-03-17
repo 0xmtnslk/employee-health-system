@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       })
 
       for (const userData of users) {
-        const { SamAccountName, DisplayName, Mail, Department, Title } = userData
+        const { SamAccountName, Name, DisplayName, Mail, Department, Title } = userData
 
         if (!SamAccountName || !DisplayName) {
           continue
@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
             where: { username: SamAccountName },
             data: {
               isActive: true,
+              name: Name || null,
               fullName: DisplayName,
               email: Mail || null,
               department: Department || null,
@@ -89,7 +90,8 @@ export async function POST(request: NextRequest) {
           const user = await prisma.user.create({
             data: {
               username: SamAccountName,
-              password: null, // No password for CSV imports
+              name: Name || null,
+              password: null,
               fullName: DisplayName,
               email: Mail || null,
               department: Department || null,
@@ -109,11 +111,11 @@ export async function POST(request: NextRequest) {
       })
     } else {
       // Single user creation
-      const { username, fullName, role } = body
+      const { username, name, fullName, role, email, department, title } = body
       
       if (!username || !fullName || !role) {
         return NextResponse.json(
-          { error: "Tüm alanlar doldurulmalıdır" },
+          { error: "SamAccountName ve DisplayName alanları zorunludur" },
           { status: 400 }
         )
       }
@@ -134,9 +136,13 @@ export async function POST(request: NextRequest) {
       const user = await prisma.user.create({
         data: {
           username,
+          name: name || null,
           password: null,
           fullName,
           role,
+          email: email || null,
+          department: department || null,
+          title: title || null,
           isActive: true
         }
       })

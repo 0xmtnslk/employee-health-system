@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -11,6 +11,7 @@ import { RefreshCw, Plus, X, UserCheck, UserX, Search } from "lucide-react"
 interface User {
   id: string
   username: string
+  name?: string
   fullName: string
   role: "admin" | "yönetici" | "user"
   email?: string
@@ -24,12 +25,6 @@ interface UserManagementProps {
   loading: boolean
 }
 
-const roleLabel: Record<string, string> = {
-  admin: "Admin",
-  "yönetici": "Yönetici",
-  user: "Çalışan",
-}
-
 export default function UserManagement({ loading }: UserManagementProps) {
   const [users, setUsers] = useState<User[]>([])
   const [fetchError, setFetchError] = useState<string | null>(null)
@@ -37,7 +32,15 @@ export default function UserManagement({ loading }: UserManagementProps) {
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [search, setSearch] = useState("")
   const [filterActive, setFilterActive] = useState<"all" | "active" | "inactive">("all")
-  const [newUser, setNewUser] = useState({ username: "", fullName: "", role: "user" as "admin" | "yönetici" | "user" })
+  const [newUser, setNewUser] = useState({
+    username: "",
+    name: "",
+    fullName: "",
+    email: "",
+    department: "",
+    title: "",
+    role: "user" as "admin" | "yönetici" | "user"
+  })
 
   const fetchUsers = async () => {
     try {
@@ -88,7 +91,7 @@ export default function UserManagement({ loading }: UserManagementProps) {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newUser.username || !newUser.fullName) {
-      showMessage("error", "Tüm alanlar doldurulmalıdır")
+      showMessage("error", "SamAccountName ve DisplayName alanları zorunludur")
       return
     }
     try {
@@ -102,7 +105,7 @@ export default function UserManagement({ loading }: UserManagementProps) {
         throw new Error(d.error || "Kullanıcı oluşturulurken bir hata oluştu")
       }
       showMessage("success", "Kullanıcı başarıyla oluşturuldu")
-      setNewUser({ username: "", fullName: "", role: "user" })
+      setNewUser({ username: "", name: "", fullName: "", email: "", department: "", title: "", role: "user" })
       setShowCreateForm(false)
       fetchUsers()
     } catch (error) {
@@ -114,11 +117,12 @@ export default function UserManagement({ loading }: UserManagementProps) {
 
   const filteredUsers = users.filter(u => {
     const matchSearch = u.fullName.toLowerCase().includes(search.toLowerCase()) ||
-      u.username.toLowerCase().includes(search.toLowerCase())
+      u.username.toLowerCase().includes(search.toLowerCase()) ||
+      (u.email || "").toLowerCase().includes(search.toLowerCase()) ||
+      (u.department || "").toLowerCase().includes(search.toLowerCase())
     const matchActive =
       filterActive === "all" ? true :
-      filterActive === "active" ? u.isActive :
-      !u.isActive
+      filterActive === "active" ? u.isActive : !u.isActive
     return matchSearch && matchActive
   })
 
@@ -127,7 +131,6 @@ export default function UserManagement({ loading }: UserManagementProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Kullanıcı Yönetimi</h2>
@@ -149,7 +152,7 @@ export default function UserManagement({ loading }: UserManagementProps) {
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
           <div className="text-2xl font-bold text-gray-900">{users.length}</div>
-          <div className="text-sm text-gray-500 mt-1">Toplam Kullanıcı</div>
+          <div className="text-sm text-gray-500 mt-1">Toplam</div>
         </div>
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
           <div className="text-2xl font-bold text-green-600">{activeCount}</div>
@@ -161,7 +164,6 @@ export default function UserManagement({ loading }: UserManagementProps) {
         </div>
       </div>
 
-      {/* Messages */}
       {fetchError && (
         <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">{fetchError}</div>
       )}
@@ -187,54 +189,95 @@ export default function UserManagement({ loading }: UserManagementProps) {
             </div>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateUser} className="grid sm:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="fullName">Tam Ad *</Label>
-                <Input
-                  id="fullName"
-                  value={newUser.fullName}
-                  onChange={(e) => setNewUser({ ...newUser, fullName: e.target.value })}
-                  placeholder="Kullanıcının tam adı"
-                  required
-                  disabled={loading}
-                />
+            <form onSubmit={handleCreateUser} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="sam">SamAccountName (Kullanıcı Adı) *</Label>
+                  <Input
+                    id="sam"
+                    value={newUser.username}
+                    onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+                    placeholder="cemal.kuzudisli"
+                    required
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="name">Name (AD Kullanıcı Adı)</Label>
+                  <Input
+                    id="name"
+                    value={newUser.name}
+                    onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                    placeholder="cemalkuzudisli"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="displayName">DisplayName (Tam Ad) *</Label>
+                  <Input
+                    id="displayName"
+                    value={newUser.fullName}
+                    onChange={(e) => setNewUser({ ...newUser, fullName: e.target.value })}
+                    placeholder="Cemal Kuzudişli"
+                    required
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="mail">Mail (E-posta)</Label>
+                  <Input
+                    id="mail"
+                    type="email"
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    placeholder="cemal@hastane.com"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="dept">Department (Departman)</Label>
+                  <Input
+                    id="dept"
+                    value={newUser.department}
+                    onChange={(e) => setNewUser({ ...newUser, department: e.target.value })}
+                    placeholder="Biyomedikal Müdürlüğü"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="title">Title (Ünvan)</Label>
+                  <Input
+                    id="title"
+                    value={newUser.title}
+                    onChange={(e) => setNewUser({ ...newUser, title: e.target.value })}
+                    placeholder="Müdür Yardımcısı"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="role">Rol *</Label>
+                  <Select
+                    id="role"
+                    value={newUser.role}
+                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value as "admin" | "yönetici" | "user" })}
+                    disabled={loading}
+                    className="w-full"
+                  >
+                    <option value="user">Çalışan</option>
+                    <option value="yönetici">Yönetici</option>
+                    <option value="admin">Admin</option>
+                  </Select>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="username">Kullanıcı Adı *</Label>
-                <Input
-                  id="username"
-                  value={newUser.username}
-                  onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
-                  placeholder="Kullanıcı adı"
-                  required
-                  disabled={loading}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="role">Rol *</Label>
-                <Select
-                  id="role"
-                  value={newUser.role}
-                  onChange={(e) => setNewUser({ ...newUser, role: e.target.value as "admin" | "yönetici" | "user" })}
-                  disabled={loading}
-                  className="w-full"
-                >
-                  <option value="user">Çalışan</option>
-                  <option value="yönetici">Yönetici</option>
-                  <option value="admin">Admin</option>
-                </Select>
-              </div>
-              <div className="sm:col-span-3">
-                <Button type="submit" disabled={loading} className="w-full sm:w-auto">
-                  {loading ? "Oluşturuluyor..." : "Kullanıcı Oluştur"}
-                </Button>
-              </div>
+              <Button type="submit" disabled={loading} className="w-full">
+                {loading ? "Oluşturuluyor..." : "Kullanıcı Oluştur"}
+              </Button>
             </form>
           </CardContent>
         </Card>
       )}
 
-      {/* Filters */}
+      {/* Filter bar */}
       <Card className="border-0 shadow-sm">
         <CardContent className="pt-4 pb-4">
           <div className="flex flex-col sm:flex-row gap-3">
@@ -243,7 +286,7 @@ export default function UserManagement({ loading }: UserManagementProps) {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Ad veya kullanıcı adı ile ara..."
+                placeholder="Ad, kullanıcı adı, e-posta, departman ile ara..."
                 className="pl-9"
               />
             </div>
@@ -253,9 +296,7 @@ export default function UserManagement({ loading }: UserManagementProps) {
                   key={f}
                   onClick={() => setFilterActive(f)}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    filterActive === f
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    filterActive === f ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                   }`}
                 >
                   {f === "all" ? "Tümü" : f === "active" ? "Aktif" : "Pasif"}
@@ -266,13 +307,13 @@ export default function UserManagement({ loading }: UserManagementProps) {
         </CardContent>
       </Card>
 
-      {/* Users List */}
+      {/* User list */}
       <Card className="border-0 shadow-sm">
         <CardContent className="pt-4">
           {filteredUsers.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">
-              <UserCheck className="h-10 w-10 mx-auto mb-3 text-gray-300" />
-              <p>Kullanıcı bulunamadı</p>
+            <div className="text-center py-12 text-gray-400">
+              <UserCheck className="h-10 w-10 mx-auto mb-3 text-gray-200" />
+              <p className="text-sm">Kullanıcı bulunamadı</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -292,15 +333,22 @@ export default function UserManagement({ loading }: UserManagementProps) {
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-gray-900 flex items-center gap-2">
+                      <div className="font-semibold text-gray-900 flex items-center gap-2 flex-wrap">
                         {user.fullName}
                         {!user.isActive && (
-                          <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Pasif</span>
+                          <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">Pasif</span>
                         )}
                       </div>
-                      <div className="text-sm text-gray-500">@{user.username}</div>
-                      {user.department && (
-                        <div className="text-xs text-gray-400">{user.department}{user.title ? ` · ${user.title}` : ""}</div>
+                      <div className="text-xs text-gray-500">
+                        <span className="font-medium">SAM:</span> {user.username}
+                        {user.name && <span> · <span className="font-medium">Name:</span> {user.name}</span>}
+                      </div>
+                      {(user.email || user.department || user.title) && (
+                        <div className="text-xs text-gray-400 mt-0.5">
+                          {user.email && <span>{user.email}</span>}
+                          {user.department && <span> · {user.department}</span>}
+                          {user.title && <span> · {user.title}</span>}
+                        </div>
                       )}
                     </div>
                   </div>

@@ -13,15 +13,16 @@ datasource db {
 
 model User {
   id        String   @id @default(cuid())
-  username  String   @unique
+  username  String   @unique  // SamAccountName
+  name      String?           // Name (AD username variant)
   password  String?
-  fullName  String
+  fullName  String            // DisplayName
   role      String   @default("user") // "admin", "yönetici", "user"
   
   // Additional fields from CSV import
-  email     String?
-  department String?
-  title     String?
+  email     String?           // Mail
+  department String?          // Department
+  title     String?           // Title
   
   // Status tracking
   isActive  Boolean  @default(true)
@@ -61,6 +62,9 @@ model Employee {
   
   // Marital status
   maritalStatus     String
+  
+  // Blood type
+  bloodType         String?
   
   // Admin/Psychologist filled information
   psychologicalIllness      Boolean

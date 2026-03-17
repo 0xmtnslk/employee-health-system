@@ -1,10 +1,11 @@
 export interface User {
   id: string
-  username: string
+  username: string   // SamAccountName
+  name?: string      // Name
   password: string
-  fullName: string
+  fullName: string   // DisplayName
   role: "admin" | "yönetici" | "user"
-  email?: string
+  email?: string     // Mail
   department?: string
   title?: string
   isActive: boolean
@@ -34,7 +35,9 @@ export interface EmployeeFormData {
   emergencyName: string
   emergencyPhone: string
   emergencyRelation: string
+  emergencyRelationOther?: string
   maritalStatus: string
+  bloodType: string
   
   // Admin/Psychologist section
   psychologicalIllness: boolean

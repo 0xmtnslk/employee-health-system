@@ -24,6 +24,8 @@ export async function POST(request: NextRequest) {
     
     const employee = await prisma.employee.create({
       data: {
+        // User relation
+        userId: body.userId || null,
         // Employee section
         fullName: body.fullName,
         age: parseInt(body.age),
@@ -37,6 +39,7 @@ export async function POST(request: NextRequest) {
         emergencyPhone: body.emergencyPhone,
         emergencyRelation: body.emergencyRelation,
         maritalStatus: body.maritalStatus,
+        bloodType: body.bloodType || null,
         
         // Admin/Psychologist section
         psychologicalIllness: body.psychologicalIllness,
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
         householdDisabilityDetail: body.householdDisabilityDetail || null,
         
         employeeSectionComplete: true,
-        adminSectionComplete: true,
+        adminSectionComplete: body.adminSectionComplete === true,
       }
     })
     

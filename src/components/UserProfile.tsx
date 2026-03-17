@@ -2,7 +2,7 @@
 
 import { User } from "@/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { UserCircle, Mail, Building2, Briefcase, AtSign, Shield } from "lucide-react"
+import { Mail, Building2, Briefcase, AtSign, Shield, Tag, User as UserIcon } from "lucide-react"
 
 interface UserProfileProps {
   user: User
@@ -46,30 +46,59 @@ export default function UserProfile({ user }: UserProfileProps) {
         </CardContent>
       </Card>
 
-      {/* Info card */}
+      {/* AD / Account Info */}
       <Card className="border-0 shadow-md">
         <CardHeader>
-          <CardTitle className="text-lg">Hesap Bilgileri</CardTitle>
-          <CardDescription>Sisteme kayıtlı bilgileriniz</CardDescription>
+          <CardTitle className="text-lg">Active Directory Bilgileri</CardTitle>
+          <CardDescription>CSV / AD ile gelen hesap bilgileriniz</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4">
-            <InfoRow icon={<UserCircle className="h-4 w-4" />} label="Tam Ad" value={user.fullName} />
-            <InfoRow icon={<AtSign className="h-4 w-4" />} label="Kullanıcı Adı (SamAccountName)" value={user.username} />
+        <CardContent>
+          <div className="grid gap-3">
+            <InfoRow
+              icon={<AtSign className="h-4 w-4" />}
+              label="SamAccountName"
+              value={user.username}
+              mono
+            />
+            {user.name && (
+              <InfoRow
+                icon={<Tag className="h-4 w-4" />}
+                label="Name"
+                value={user.name}
+                mono
+              />
+            )}
+            <InfoRow
+              icon={<UserIcon className="h-4 w-4" />}
+              label="DisplayName (Tam Ad)"
+              value={user.fullName}
+            />
             {user.email && (
-              <InfoRow icon={<Mail className="h-4 w-4" />} label="E-posta" value={user.email} />
+              <InfoRow
+                icon={<Mail className="h-4 w-4" />}
+                label="Mail (E-posta)"
+                value={user.email}
+              />
             )}
             {user.department && (
-              <InfoRow icon={<Building2 className="h-4 w-4" />} label="Departman" value={user.department} />
+              <InfoRow
+                icon={<Building2 className="h-4 w-4" />}
+                label="Department (Departman)"
+                value={user.department}
+              />
             )}
             {user.title && (
-              <InfoRow icon={<Briefcase className="h-4 w-4" />} label="Ünvan" value={user.title} />
+              <InfoRow
+                icon={<Briefcase className="h-4 w-4" />}
+                label="Title (Ünvan)"
+                value={user.title}
+              />
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Status card */}
+      {/* Account status */}
       <Card className="border-0 shadow-md">
         <CardHeader>
           <CardTitle className="text-lg">Hesap Durumu</CardTitle>
@@ -93,13 +122,18 @@ export default function UserProfile({ user }: UserProfileProps) {
   )
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function InfoRow({ icon, label, value, mono }: {
+  icon: React.ReactNode
+  label: string
+  value: string
+  mono?: boolean
+}) {
   return (
     <div className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100">
       <div className="mt-0.5 text-gray-400 flex-shrink-0">{icon}</div>
       <div>
         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{label}</p>
-        <p className="text-sm font-semibold text-gray-900 mt-0.5">{value}</p>
+        <p className={`text-sm font-semibold text-gray-900 mt-0.5 ${mono ? "font-mono" : ""}`}>{value}</p>
       </div>
     </div>
   )

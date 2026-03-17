@@ -86,7 +86,11 @@ export default function Home() {
     setFormError(null)
     setFormSuccess(null)
     try {
-      const payload = { ...data, userId: currentUser?.id }
+      const payload = {
+        ...data,
+        userId: data.userId || currentUser?.id,
+        adminSectionComplete: canViewAdminSection,
+      }
       const response = await fetch("/api/employees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,6 +151,14 @@ export default function Home() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleStartForUser = (userId: string, fullName: string) => {
+    // Pre-fill the form with user's name and their userId, start fresh form
+    setSelectedEmployeeId(null)
+    setSelectedEmployeeData({ fullName, _prefilledUserId: userId })
+    setStartFromEmployeeSection(false)
+    setActiveTab("form")
   }
 
   const handleEmployeeUpdate = async (data: any) => {
@@ -234,13 +246,28 @@ export default function Home() {
                       ← Listeye Dön
                     </button>
                   </div>
-                  <EmployeeForm
-                    onSubmit={handleEmployeeUpdate}
-                    initialData={selectedEmployeeData}
-                    showAdminSection={canViewAdminSection}
-                    showEmployeeSection={!startFromEmployeeSection}
-                    isUser={isUser}
-                  />
+                  {selectedEmployeeData._prefilledUserId ? (
+                    // Start fresh form for a user who hasn't started yet, with prefilled name
+                    <EmployeeForm
+                      onSubmit={(data) => {
+                        const prefilledUserId = selectedEmployeeData._prefilledUserId
+                        setSelectedEmployeeData(null)
+                        handleFormSubmit({ ...data, userId: prefilledUserId })
+                      }}
+                      initialData={{ fullName: selectedEmployeeData.fullName }}
+                      showAdminSection={canViewAdminSection}
+                      showEmployeeSection={true}
+                      isUser={false}
+                    />
+                  ) : (
+                    <EmployeeForm
+                      onSubmit={handleEmployeeUpdate}
+                      initialData={selectedEmployeeData}
+                      showAdminSection={canViewAdminSection}
+                      showEmployeeSection={!startFromEmployeeSection}
+                      isUser={isUser}
+                    />
+                  )}
                 </div>
               ) : (
                 <EmployeeForm
@@ -283,6 +310,7 @@ export default function Home() {
           {activeTab === "employees" && canViewAdminSection && (
             <AdminDashboard
               onSelectEmployee={handleSelectEmployee}
+              onStartForUser={handleStartForUser}
               loading={loading}
             />
           )}

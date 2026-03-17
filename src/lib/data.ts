@@ -62,3 +62,22 @@ export const ADDICTION_STATUS = [
   { value: "treated", label: "Evet" },
   { value: "not_using", label: "Kullanmıyorum" }
 ]
+
+export const BLOOD_TYPES = [
+  "0 Rh(+)",
+  "0 Rh(-)",
+  "A Rh(+)",
+  "A Rh(-)",
+  "B Rh(+)",
+  "B Rh(-)",
+  "AB Rh(+)",
+  "AB Rh(-)"
+]
+
+export const EMERGENCY_RELATIONS = [
+  "Eşim",
+  "Annem",
+  "Babam",
+  "Arkadaşım",
+  "Diğer"
+]

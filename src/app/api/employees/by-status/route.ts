@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 
 export async function GET() {
   try {
-    // Get employees who have completed their own section but not admin section
+    // 1) Employees who completed their own section but admin section not done
     const employeeSectionComplete = await prisma.employee.findMany({
       where: {
         employeeSectionComplete: true,
@@ -13,38 +13,46 @@ export async function GET() {
       select: {
         id: true,
         fullName: true,
+        userId: true,
         employeeSectionComplete: true,
         adminSectionComplete: true,
         isArchived: true,
         createdAt: true,
         updatedAt: true,
       },
-      orderBy: {
-        updatedAt: "desc",
-      },
+      orderBy: { updatedAt: "desc" },
     })
 
-    // Get employees who haven't started at all
-    const notStarted = await prisma.employee.findMany({
-      where: {
+    // 2) Active users (role=user) who have NO employee record linked via userId
+    const allActiveUsers = await prisma.user.findMany({
+      where: { isActive: true, role: "user" },
+      select: { id: true, fullName: true, username: true }
+    })
+
+    // Get all employee userId values (non-null)
+    const employeeUserIds = await prisma.employee.findMany({
+      where: { userId: { not: null }, isArchived: false },
+      select: { userId: true }
+    })
+    const linkedUserIds = new Set(employeeUserIds.map(e => e.userId))
+
+    // Users with absolutely no record
+    const usersWithNoRecord = allActiveUsers
+      .filter(u => !linkedUserIds.has(u.id))
+      .map(u => ({
+        id: null as null,
+        userId: u.id,
+        fullName: u.fullName,
+        username: u.username,
         employeeSectionComplete: false,
-        isArchived: false
-      },
-      select: {
-        id: true,
-        fullName: true,
-        employeeSectionComplete: true,
-        adminSectionComplete: true,
-        isArchived: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    })
+        adminSectionComplete: false,
+        isArchived: false,
+        hasRecord: false,
+        createdAt: null,
+        updatedAt: null,
+      }))
 
-    // Get employees who have completed both sections
+    // 3) Employees with both sections complete
     const completed = await prisma.employee.findMany({
       where: {
         employeeSectionComplete: true,
@@ -54,20 +62,19 @@ export async function GET() {
       select: {
         id: true,
         fullName: true,
+        userId: true,
         employeeSectionComplete: true,
         adminSectionComplete: true,
         isArchived: true,
         createdAt: true,
         updatedAt: true,
       },
-      orderBy: {
-        updatedAt: "desc",
-      },
+      orderBy: { updatedAt: "desc" },
     })
 
     return NextResponse.json({
       employeeSectionComplete,
-      notStarted,
+      notStarted: usersWithNoRecord,
       completed,
     })
   } catch (error) {
