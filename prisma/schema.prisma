@@ -57,9 +57,10 @@ model Employee {
   mobilePhone       String
   
   // Emergency contact
-  emergencyName     String
-  emergencyPhone    String
-  emergencyRelation String
+  emergencyName          String
+  emergencyPhone         String
+  emergencyRelation      String
+  emergencyRelationOther String?
   
   // Marital status
   maritalStatus     String
