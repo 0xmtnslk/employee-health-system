@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import Image from "next/image"
-import { User, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react"
+import { User, Lock, Eye, EyeOff, ChevronLeft, RotateCcw } from "lucide-react"
 
 interface LoginFormProps {
   onLogin: (username: string, password?: string) => void
@@ -18,6 +18,8 @@ export default function LoginForm({ onLogin, needsPassword, onResetStep, loading
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [resetLoading, setResetLoading] = useState(false)
+  const [resetMessage, setResetMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -30,7 +32,31 @@ export default function LoginForm({ onLogin, needsPassword, onResetStep, loading
 
   const handleBack = () => {
     setPassword("")
+    setResetMessage(null)
     onResetStep()
+  }
+
+  const handleForgotPassword = async () => {
+    setResetLoading(true)
+    setResetMessage(null)
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setResetMessage({ type: "success", text: "Şifreniz sıfırlandı. Yöneticinizden varsayılan şifreyi öğrenerek giriş yapabilirsiniz." })
+        setPassword("")
+      } else {
+        setResetMessage({ type: "error", text: data.error || "Şifre sıfırlanamadı" })
+      }
+    } catch {
+      setResetMessage({ type: "error", text: "Sunucu hatası oluştu" })
+    } finally {
+      setResetLoading(false)
+    }
   }
 
   return (
@@ -132,9 +158,20 @@ export default function LoginForm({ onLogin, needsPassword, onResetStep, loading
               {/* Password field — only shown when needsPassword */}
               {needsPassword && (
                 <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Şifre
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                      Şifre
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      disabled={resetLoading || loading}
+                      className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 disabled:opacity-50 transition-colors"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      {resetLoading ? "Sıfırlanıyor..." : "Şifremi Sıfırla"}
+                    </button>
+                  </div>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                       <Lock className="h-4 w-4 text-gray-400" />
@@ -144,8 +181,8 @@ export default function LoginForm({ onLogin, needsPassword, onResetStep, loading
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      required
-                      disabled={loading}
+                      required={!resetMessage?.type}
+                      disabled={loading || !!resetMessage}
                       autoFocus
                       placeholder="Şifrenizi giriniz"
                       className="pl-10 pr-10 h-11 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl"
@@ -158,6 +195,17 @@ export default function LoginForm({ onLogin, needsPassword, onResetStep, loading
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+
+                  {resetMessage && (
+                    <div className={`mt-2 p-3 rounded-xl text-xs flex items-start gap-2 ${
+                      resetMessage.type === "success"
+                        ? "bg-green-50 border border-green-200 text-green-700"
+                        : "bg-red-50 border border-red-200 text-red-700"
+                    }`}>
+                      <span className="mt-0.5">{resetMessage.type === "success" ? "✓" : "⚠"}</span>
+                      {resetMessage.text}
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -95,7 +95,6 @@ export default function ChangePasswordModal({
               <span className="mt-0.5">⚠</span>
               <span>
                 Bu hesap için varsayılan şifre aktif. Devam edebilmek için yeni bir şifre belirleyiniz.
-                Varsayılan şifre: <span className="font-mono font-semibold">Mlp*liv1923</span>
               </span>
             </div>
           )}
