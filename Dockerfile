@@ -37,8 +37,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules  ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/package.json  ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/prisma        ./prisma
 
-COPY --chown=nextjs:nodejs entrypoint.sh ./entrypoint.sh
-RUN chmod +x ./entrypoint.sh
+COPY entrypoint.sh ./entrypoint.sh
+RUN sed -i 's/\r//' ./entrypoint.sh && chmod +x ./entrypoint.sh && chown nextjs:nodejs ./entrypoint.sh
 
 USER nextjs
 
